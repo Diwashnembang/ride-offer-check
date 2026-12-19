@@ -10,6 +10,7 @@ A phone-friendly page for food delivery riders. Type an offer's pay and minutes,
 - Tracks earnings per hour, idle time and past shifts
 - Handles stacked orders, with a timer for each restaurant
 - Runs a queue of quests: when one is done, the next one starts
+- Checks if you can finish each quest before it ends, and only counts the bonus if you can
 - Copies all orders as CSV
 
 ## The rule

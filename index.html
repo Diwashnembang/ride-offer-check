@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Take or skip</title>
-<meta name="claude:search" content="A phone tool for food delivery riders. Type an offer's pay and minutes and it says take or skip, with the reasons. It also times waits between orders and at each restaurant, and tracks shift earnings per hour, stacked orders and a queue of quests. Hi-vis yellow with big road-sign lettering. Also: delivery offer calculator, shift tracker, wait timer.">
+<meta name="claude:search" content="A phone tool for food delivery riders. Type an offer's pay and minutes and it says take or skip, with the reasons. It also times waits between orders and at each restaurant, and tracks shift earnings per hour, stacked orders and a queue of quests, checking if each can be finished before it ends. Hi-vis yellow with big road-sign lettering. Also: delivery offer calculator, shift tracker, wait timer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -102,7 +102,7 @@ label{display:block;font-weight:600;margin-bottom:4px}
 .list{display:grid;margin-top:10px}
 .it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding-block:10px;border-top:1px solid var(--line);align-items:center}
 .it b{font-size:18px}.it .row{flex-wrap:nowrap}.it input{width:92px;text-align:right}
-.q{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 8px;padding-block:12px;border-top:1px solid var(--line)}.q .head{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px}.q.on{background:var(--soft);margin-inline:-10px;padding-inline:10px;border-radius:8px}
+.q{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 8px;padding-block:12px;border-top:1px solid var(--line)}.q .f-end{grid-column:span 2}.q .tell{grid-column:1/-1;margin-top:6px;font-size:15px}.q .tell:empty{display:none}.q .tell.yes,.q .tell.so,.q .tell.no{color:#fff;border-radius:8px;padding:8px 12px;font-weight:500}.q .tell.yes{background:var(--go)}.q .tell.so{background:var(--mid)}.q .tell.no{background:var(--stop)}.q .head{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px}.q.on{background:var(--soft);margin-inline:-10px;padding-inline:10px;border-radius:8px}
 #toast{position:fixed;inset:auto 16px 16px;margin:auto;max-width:480px;background:#15171a;color:#fff;border:1px solid #777;border-radius:10px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:5}
 #toast button{background:var(--vis);color:var(--on);border:0}
 @media(min-width:760px){.more{grid-template-columns:1fr 1fr}}
@@ -110,7 +110,7 @@ label{display:block;font-weight:600;margin-bottom:4px}
 <div class="in more">
   <section><h2>Orders</h2><p class="mute">Change the pay if a tip arrives.</p><div class="list" id="orders"></div></section>
   <section><h2>Quests and goal</h2>
-    <p class="mute">Add them in the order they unlock. When one is done, the next one starts.</p>
+    <p class="mute">Add them in the order they unlock. When one is done, its bonus goes into your pay and the next one starts.</p>
     <div id="quests" style="margin-top:10px"></div>
     <div class="row" style="margin-top:8px"><button id="qAdd">Add a quest</button><button id="qClear">Clear finished</button></div>
     <p class="mute" id="qNote" style="margin-top:6px"></p>
@@ -177,9 +177,28 @@ function price(){
   let r=5,t='Quiet hours';if(din&&we){r=7;t='Busy dinner'}else if(din||lun){r=6;t=din?'Weeknight dinner':'Lunch'}
   if(r>5&&waited()>=10*M){r--;t+=', lowered because you have waited 10+ min'}
   return{r:rate(r),t:t+': wants '+cash(rate(r))+' for every 10 minutes.'}}
-const ready=q=>q.trips>0&&q.bonus>0,openQ=()=>S.live.quests.filter(q=>ready(q)&&q.done<q.trips);
+const ready=q=>q.trips>0&&q.bonus>0,gone=q=>!!q.end&&q.end<=Date.now(),openQ=()=>S.live.quests.filter(q=>ready(q)&&q.done<q.trips&&!gone(q));
+// your own trips per hour online, once there is enough to go on
+const H=3600000;
+function pace(){const ss=[...all('shift'),...(S.live.shift?[{...S.live.shift,end:Date.now()}]:[])],h=ss.reduce((x,o)=>x+o.end-o.start,0)/H,n=all('order').reduce((x,o)=>x+(o.n||1),0)+(S.live.order?.dropped||0);
+  return n>=5&&h>=1?{v:n/h,own:true}:{v:2.5,own:false}}
+const onlineSince=t=>[...all('shift'),...(S.live.shift?[{...S.live.shift,end:Date.now()}]:[])].reduce((x,o)=>x+Math.max(0,o.end-Math.max(t,o.start)),0)/H;
+// riding hours left before a quest ends: what you typed, less what you have ridden since, or 4 hours a day between 11am and 10pm
+function hoursFor(q){const t=Date.now(),cap=q.end?(q.end-t)/H:Infinity;
+  if(q.hrs!=null)return Math.max(0,Math.min(cap,q.hrs-onlineSince(q.hrsAt)));
+  if(!q.end)return null;
+  let sum=0;const d=new Date(t);d.setHours(0,0,0,0);
+  for(let i=0;i<60&&+d<q.end;i++){const a=new Date(d),z=new Date(d);a.setHours(11);z.setHours(22);
+    if(!i&&S.live.shift)sum+=Math.min(cap,Math.max(1,4-onlineSince(+d)));
+    else sum+=Math.min(i?4:Math.max(0,4-onlineSince(+d)),Math.max(0,(Math.min(q.end,+z)-Math.max(t,+a))/H));
+    d.setDate(d.getDate()+1)}
+  return Math.min(cap,sum)}
+// w = how much of the bonus counts towards an offer: likely all, tight half, unlikely none
+function chance(q){let need=0;for(const x of openQ()){need+=x.trips-x.done;if(x.id===q.id)break}
+  const h=hoursFor(q),p=pace();if(h==null)return{need,h,w:1,t:'unknown'};
+  const can=h*p.v,x=can/need;return{need,h,can,p,...(x>=1.2?{w:1,t:'likely'}:x>=.9?{w:.5,t:'tight'}:{w:0,t:'unlikely'})}}
 // what n more trips are worth, running on into the next quest if one finishes
-function questPer(n=1){let v=0;for(const q of openQ()){if(n<=0)break;const left=q.trips-q.done,k=Math.min(n,left);v+=k*(left<=3?q.bonus/left:q.bonus/q.trips);n-=k}return v}
+function questPer(n=1){let v=0;for(const q of openQ()){if(n<=0)break;const left=q.trips-q.done,k=Math.min(n,left);v+=chance(q).w*k*(left<=3?q.bonus/left:q.bonus/q.trips);n-=k}return v}
 function addTrips(n){for(const q of openQ()){if(n<=0)break;const k=Math.min(n,q.trips-q.done);q.done+=k;n-=k;settle(q)}}
 function settle(q){const full=ready(q)&&q.done>=q.trips;
   if(full&&!q.paid){q.paid='none';if(S.live.shift){q.paid=id();saveRec({k:'quest',id:q.paid,shift:S.live.shift.id,pay:q.bonus,end:Date.now()})}}
@@ -209,7 +228,7 @@ function renderOffer(){
   $('word').textContent=j?{take:'Take it',maybe:'Close',skip:'Skip it'}[j.v]:'Ready';
   const gap=j?Math.abs(j.val-j.need):0;
   $('why').textContent=!j?'Type the pay and minutes from the offer.':j.v==='take'?(gap<.01?'Exactly what you want.':cash(gap)+' more than you need.'):j.v==='maybe'?'Only '+cash(gap)+' short. Take it if nothing else is coming.':cash(gap)+' too low.';
-  $('checks').innerHTML=!j?'':[['You want at least',cash(j.need)],['Offer is worth',cash(j.val)+(j.q?' with quest':'')],['Total time',j.tot+' min'+(j.add?' ('+j.m+' + '+j.add+')':'')],['Rate on the job',cash(j.val/j.tot*60)+' an hour']].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('')}
+  $('checks').innerHTML=!j?'':[['You want at least',cash(j.need)],...(j.q?[['Offer pays',cash(j.pay)],['Quest adds',cash(j.q)]]:[]),['Offer is worth',cash(j.val)],['Total time',j.tot+' min'+(j.add?' ('+j.m+' + '+j.add+')':'')],['Rate on the job',cash(j.val/j.tot*60)+' an hour']].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('')}
 
 const btn=(i,t,m)=>`<button data-a="${i}"${m?' class="main"':''}>${t}</button>`;
 let ending=false;
@@ -235,7 +254,7 @@ function tick(){
     if(st&&st.arr){const w=t-st.arr;a='Waiting at restaurant'+(N>1?' '+(i+1)+' of '+N:'');c=mmss(w);s=w>=10*M?'This place is slow. It will be remembered if you name it.':'Order time so far: '+mmss(t-o.start)}
     else{a=(held>0?'Delivering':'Riding to the restaurant')+', '+cash(o.pay)+(o.n>1?' for '+o.n+' orders':'');c=mmss(t-o.start);s=(t-o.start>o.est*M?'Over the estimate of ':'Estimate ')+o.est+' min'+(rw?'. Restaurant wait was '+mmss(rw):'')}
   }else if(L.shift){
-    const w=waited(),g=all('order').filter(x=>x.shift===L.shift.id).sort((x,y)=>y.end-x.end)[0],two=g&&g.gap>=15*M,q=openQ()[0],near=q&&q.trips-q.done<=3;
+    const w=waited(),g=all('order').filter(x=>x.shift===L.shift.id).sort((x,y)=>y.end-x.end)[0],two=g&&g.gap>=15*M,q=openQ()[0],near=q&&q.trips-q.done<=3&&chance(q).w>0;
     a='Waiting for an order';c=mmss(w);
     s=w<10*M?'Normal. Stay put.':w<15*M?'10 minutes gone. Move to a busier spot.':near?'Long wait, but your quest is close. Try another spot.':two||w>=30*M?'Too many long waits. Time to go home.':'15 minutes gone. Move now, or think about finishing.'}
   $('state').textContent=a;$('clock').textContent=c;$('say').textContent=s;
@@ -258,15 +277,27 @@ function stats(){
 
 const namesOf=o=>[...new Set(stopsOf(o).map(x=>x.place).filter(Boolean))].join(' + ');
 const restOf=o=>{const w=stopsOf(o).filter(x=>x.arr&&x.pick);return w.length?w.reduce((x,y)=>x+y.pick-y.arr,0):null};
+const forInput=t=>{if(!t)return'';const d=new Date(t),p=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())};
+const span=ms=>{const m=Math.max(0,Math.round(ms/M)),d=Math.floor(m/1440),h=Math.floor(m/60)%24;return d?d+'d '+h+'h':h?h+'h '+m%60+'m':m+' min'};
+const hrs=h=>h<1?Math.round(h*60)+' min':(Math.round(h*10)/10)+' hours';
+function tell(q){
+  if(!ready(q)||q.done>=q.trips)return{t:'',c:''};
+  if(gone(q))return{t:'Ended with '+q.done+' of '+q.trips+' done. If you did finish, correct Done.',c:'no'};
+  const c=chance(q),left=q.end?'Ends in '+span(q.end-Date.now())+'. ':'';
+  if(c.t==='unknown')return{t:'Add when it ends to see if you can finish it.',c:''};
+  const head={likely:'You can finish this.',tight:'This will be tight, so only half the bonus counts.',unlikely:'You probably can\'t finish this, so the bonus isn\'t counted.'}[c.t];
+  return{t:head+' '+left+'Needs '+c.need+(c.need===1?' trip':' trips')+(c.need>q.trips-q.done?' with the quests before it':'')+', and you can do about '+Math.floor(c.can+.05)+' in '+hrs(c.h)+'.'+(c.w?' Worth about '+cash(Math.round(q.bonus/((q.trips-q.done)/c.p.v)))+' an hour extra.':''),c:{likely:'yes',tight:'so',unlikely:'no'}[c.t]}}
 let qSig='';
 function renderQuests(){
   const Q=S.live.quests,cur=openQ()[0],sig=Q.map(q=>q.id).join();
-  if(sig!==qSig||!Q.length){qSig=sig;$('quests').innerHTML=Q.map((q,i)=>`<div class="q" data-q="${esc(q.id)}"><div class="head"><b></b><button data-rm="${esc(q.id)}" aria-label="Remove quest ${i+1}">Remove</button></div>`+[['trips','Trips'],['bonus','Bonus, $'],['done','Done']].map(([k,l])=>`<div><label for="q-${k}-${esc(q.id)}">${l}</label><input id="q-${k}-${esc(q.id)}" data-k="${k}" inputmode="decimal" placeholder="0"></div>`).join('')+'</div>').join('')||'<p>No quests yet.</p>'}
+  if(sig!==qSig||!Q.length){qSig=sig;$('quests').innerHTML=Q.map((q,i)=>`<div class="q" data-q="${esc(q.id)}"><div class="head"><b></b><button data-rm="${esc(q.id)}" aria-label="Remove quest ${i+1}">Remove</button></div>`+[['trips','Trips'],['bonus','Bonus, $'],['done','Done'],['end','Ends'],['hrs','Hours to ride']].map(([k,l])=>`<div class="f-${k}"><label for="q-${k}-${esc(q.id)}">${l}</label><input id="q-${k}-${esc(q.id)}" data-k="${k}" ${k==='end'?'type="datetime-local"':`inputmode="decimal" placeholder="${k==='hrs'?'Auto':0}"`}></div>`).join('')+'<p class="tell"></p></div>').join('')||'<p>No quests yet.</p>'}
   Q.forEach((q,i)=>{const d=$('quests').children[i];d.classList.toggle('on',q===cur);
-    d.querySelector('b').textContent='Quest '+(i+1)+': '+(!ready(q)?'type the trips and bonus':q.done>=q.trips?'finished':q===cur?(q.trips-q.done)+' to go':'up next');
-    d.querySelectorAll('input').forEach(e=>{if(e!==document.activeElement)e.value=q[e.dataset.k]||''})});
+    d.querySelector('b').textContent='Quest '+(i+1)+': '+(!ready(q)?'type the trips and bonus':q.done>=q.trips?'finished, '+cash(q.bonus)+' earned':gone(q)?'ended':q===cur?(q.trips-q.done)+' to go':'up next');
+    d.querySelectorAll('input').forEach(e=>{if(e!==document.activeElement)e.value=e.dataset.k==='end'?forInput(q.end):q[e.dataset.k]||''});
+    const p=d.querySelector('.tell'),m=tell(q);p.textContent=m.t;p.className='tell '+m.c});
   $('qClear').hidden=!Q.some(q=>ready(q)&&q.done>=q.trips);
-  $('qNote').textContent=cur?'Adds '+cash(questPer())+' to each order right now.':Q.some(ready)?'All quests finished.':'Add a quest only if you expect to finish it.';
+  $('qNote').textContent=cur?(questPer()?'Adding '+cash(questPer())+' to each order right now.':'Not adding a bonus to offers, because you are unlikely to finish in time.'):Q.some(ready)?'All quests finished.':'Add a quest only if you expect to finish it.';
+  const pc=pace();$('qNote').textContent+=cur?' Based on '+pc.v.toFixed(1)+' trips an hour ('+(pc.own?'your own average':'a guess until you have 5 orders')+') and about 4 hours of riding a day, unless you type your hours.':'';
   $('goalNote').textContent='Prices now: busy '+cash(rate(7))+', normal '+cash(rate(6))+', quiet '+cash(rate(5))+' for every 10 minutes.'}
 function render(){
   renderNow();renderOffer();tick();
@@ -312,9 +343,11 @@ $('slow').onclick=()=>{S.draft.slow=!isSlow();keep();renderOffer()};
 $('mode').onclick=e=>{const v=e.target.closest('button')?.dataset.v;if(v){S.live.mode=v;saveLive();renderOffer()}};
 $('livePlace').onchange=e=>{if(S.live.order){where(S.live.order).cur.place=e.target.value.trim();saveLive()}};
 $('quests').onchange=e=>{const q=S.live.quests.find(x=>x.id===e.target.closest('[data-q]')?.dataset.q),k=e.target.dataset.k;if(!q||!k)return;
-  q[k]=k==='bonus'?num(e.target.value):Math.round(num(e.target.value));settle(q);saveLive();render()};
+  if(k==='end')q.end=e.target.value?+new Date(e.target.value):null;
+  else if(k==='hrs'){q.hrs=e.target.value.trim()?num(e.target.value):null;q.hrsAt=Date.now()}
+  else q[k]=k==='bonus'?num(e.target.value):Math.round(num(e.target.value));settle(q);saveLive();render()};
 $('quests').onclick=e=>{const i=e.target.dataset.rm;if(i)act('Quest removed',()=>S.live.quests=S.live.quests.filter(q=>q.id!==i))};
-$('qAdd').onclick=()=>{const q={id:id(),trips:0,bonus:0,done:0,paid:null};S.live.quests.push(q);saveLive();render();$('q-trips-'+q.id).focus()};
+$('qAdd').onclick=()=>{const q={id:id(),trips:0,bonus:0,done:0,paid:null,end:S.live.quests.at(-1)?.end||null,hrs:null};S.live.quests.push(q);saveLive();render();$('q-trips-'+q.id).focus()};
 $('qClear').onclick=()=>act('Finished quests cleared',()=>S.live.quests=S.live.quests.filter(q=>!ready(q)||q.done<q.trips));
 $('goal').onchange=e=>{S.live.goal=num(e.target.value)||31;saveLive();render()};
 $('orders').onchange=e=>{const r=S.recs[e.target.dataset.pay];if(r){const v=num(e.target.value);e.target.blur();act('Pay updated',()=>saveRec({...r,pay:v}))}};
@@ -340,7 +373,7 @@ async function connect(){
 addEventListener('online',()=>{for(const k of Object.keys(queue))push(k,queue[k])});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 window.claude?.hot?.snapshot(()=>S);
-showDraft();render();setInterval(()=>{tick();if(S.live.mode==='auto'&&Date.now()%15000<1000)renderOffer()},1000);
+showDraft();render();setInterval(()=>{tick();if(Date.now()%15000<1000){renderOffer();renderQuests()}},1000);
 keep()||($('saved').textContent='Not saving here');connect();
 }
 </script>
