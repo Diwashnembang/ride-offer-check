@@ -7,6 +7,7 @@ A phone-friendly page for food delivery riders. Type an offer's pay and minutes,
 - Works out whether an offer pays enough, counting the ride back, slow restaurants and any quest bonus
 - Times the wait between orders and the wait at each restaurant
 - Shows the least to accept for 5, 10, 15 and 20 minute offers before one arrives, since offers only stay up for seconds
+- Lists your slow restaurants next to the minimum pay, with how much extra to ask for
 - Fits the whole offer check on one phone screen, with no scrolling
 - Search or add restaurants, one for each order, with the most-used shown first and their average wait
 - Adds 5 minutes to offers from a restaurant that has been slow on two or more visits
