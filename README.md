@@ -8,6 +8,8 @@ A phone-friendly page for food delivery riders. Type an offer's pay and minutes,
 - Times the wait between orders and the wait at each restaurant
 - Remembers slow restaurants and adds 5 minutes to their offers
 - Tracks earnings per hour, idle time and past shifts
+- Handles stacked orders, with a timer for each restaurant
+- Runs a queue of quests: when one is done, the next one starts
 - Copies all orders as CSV
 
 ## The rule
@@ -18,7 +20,7 @@ A phone-friendly page for food delivery riders. Type an offer's pay and minutes,
 | Lunch and weeknight dinner | $6 |
 | Any other time | $5 |
 
-The price drops by $1 after a 10-minute wait, but never below $5.
+These are the prices at a goal of $31 an hour. They scale with your goal. After a 10-minute wait the price drops one level, but never below the lowest one.
 
 ## Run it
 
