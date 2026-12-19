@@ -87,13 +87,14 @@ body{padding-bottom:65px!important}.two{padding-block:7px!important;gap:7px!impo
 body[data-tab=ride] .more{display:none}.two label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mid p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.top span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#glance,#saved{flex:none}#strip{display:grid;align-content:center}
 #glance{position:relative;min-height:0!important;padding:0!important;border:0;text-decoration:underline;text-underline-offset:3px}#glance::after{content:"";position:absolute;inset:-12px -12px -8px}
 .poss{display:grid;gap:12px}.pc{background:var(--soft);border-radius:10px;padding:12px 14px}.pc .big{font-size:40px;line-height:1.05;font-weight:800}.pc div:not(.big){display:flex;justify-content:space-between;gap:12px;padding-block:5px;border-top:1px solid var(--line)}.pc p{margin-bottom:6px}
+#cheat:empty{display:none}#cheat{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-block:4px}#cheat:empty{display:none!important}#cheat>span{background:var(--bg);border-radius:8px;text-align:center;padding:4px 2px;font-size:14px}#cheat b{display:block;font:800 30px/1.05 "Barlow Semi Condensed","Arial Narrow",sans-serif}@media(max-height:660px){#cheat b{font-size:24px}}
 .stack1{display:grid;gap:8px}#checks{margin:0;padding:0;list-style:none}#checks li{display:flex;justify-content:space-between;gap:12px;padding-block:8px;border-top:1px solid var(--line)}
 </style>
 <main class="in two" data-in="ride">
   <button id="peek" hidden>Got another offer?</button>
   <div id="offerBox" class="offer">
     <div class="pair"><div><label for="pay" id="payL">Pay, $</label><input id="pay" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0"></div><div><label for="mins" id="minsL">Minutes</label><input id="mins" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="0"></div></div>
-    <button class="verdict" id="verdict"><span aria-live="polite"><span class="big" id="word">Ready</span><span id="why"></span><span id="line"></span></span></button>
+    <button class="verdict" id="verdict"><span aria-live="polite"><span class="big" id="word" hidden></span><span id="why"></span><span id="cheat"></span><span id="line"></span></span></button>
     <div><label id="dropL">Ride back to restaurants</label><div class="row chips even" id="drop"><button data-v="0">0-2 min</button><button data-v="5">3-7 min</button><button data-v="10">8-12 min</button><button data-v="15">13+ min</button></div></div>
     <div class="pair duo"><div><label>Orders</label><div class="row chips even" id="cnt"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div></div><div><label id="pickL">Restaurant</label><button id="placeBtn" class="one"></button></div></div>
     <div class="row even" id="go"><button id="passed">I skipped it</button><button id="took">I took it</button></div>
@@ -301,6 +302,8 @@ function judge(){
   return{v:x>=.999?'take':x>=.9?'maybe':'skip',pay,m,add,back:back(),tot,q,val,p,need}}
 
 let peek=false;
+// the least an offer must pay, rounded up to a dollar so it is easy to remember
+const least=m=>Math.max(0,Math.ceil((m+back()+slowMin())*price().r/10-questPer(S.draft.n)-.01));
 function renderOffer(){
   const D=S.draft,j=judge(),p=price();
   document.querySelectorAll('#drop button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===back()));
@@ -318,13 +321,14 @@ function renderOffer(){
   $('verdict').className='verdict '+(j?j.v:'');
   $('offerBox').hidden=on&&!peek;$('peek').hidden=!$('offerBox').hidden;document.body.classList.toggle('order',on&&!peek);$('orderBox').hidden=!on||peek;
   $('took').classList.toggle('main',j?.v!=='skip');$('passed').classList.toggle('main',j?.v==='skip');
-  $('line').textContent=j?j.tot+' min total. Want '+cash(j.need)+', worth '+cash(j.val)+(j.q?' with quest':'')+'. Tap for maths.':'';
+  $('line').textContent=j?j.tot+' min total. Want '+cash(j.need)+', worth '+cash(j.val)+(j.q?' with quest':'')+'. Tap for maths.':on?'':'Longer ride back? Add '+cash(Math.ceil(p.r/2-.01))+' for every 5 min.';
   $('optL').textContent='Price: '+cash(p.r)+' per 10 min';
   $('took').disabled=$('passed').disabled=!j;$('took').style.opacity=$('passed').style.opacity=j?1:.45;
   $('took').textContent=S.live.order?'Add to order':'I took it';
-  $('word').textContent=j?{take:'Take it',maybe:'Close',skip:'Skip it'}[j.v]:'Ready';
+  $('word').hidden=!j;$('word').textContent=j?{take:'Take it',maybe:'Close',skip:'Skip it'}[j.v]:'';
+  $('cheat').innerHTML=j||on?'':[5,10,15,20].map(m=>`<span>${m} min<b>${least(m)?cash(least(m)):'Any'}</b></span>`).join('');
   const gap=j?Math.abs(j.val-j.need):0;
-  $('why').textContent=!j?hint:j.v==='take'?(gap<.01?'Exactly what you want.':cash(gap)+' more than you need.'):j.v==='maybe'?'Only '+cash(gap)+' short. Take it if nothing else is coming.':cash(gap)+' too low.';
+  $('why').textContent=!j?(on?hint:questPer(D.n)?'Take it if it pays (quest counted):':'Take it if it pays at least:'):j.v==='take'?(gap<.01?'Exactly what you want.':cash(gap)+' more than you need.'):j.v==='maybe'?'Only '+cash(gap)+' short. Take it if nothing else is coming.':cash(gap)+' too low.';
   $('checks').innerHTML=!j?'':[['You want at least',cash(j.need)],...(j.q?[['Offer pays',cash(j.pay)],['Quest adds',cash(j.q)]]:[]),['Offer is worth',cash(j.val)],['Offer minutes',j.m+' min'],...(j.back?[[fromHome()?'Ride home':'Ride back','+ '+j.back+' min']]:[]),...(j.add>j.back?[['Slow restaurant','+ '+(j.add-j.back)+' min']]:[]),['Total time',j.tot+' min'],['Rate on the job',cash(j.val/j.tot*60)+' an hour']].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('')}
 
 const btn=(i,t,m)=>`<button data-a="${i}"${m?' class="main"':''}>${t}</button>`;
