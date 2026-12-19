@@ -11,6 +11,7 @@ A phone-friendly page for food delivery riders. Type an offer's pay and minutes,
 - Adds 5 minutes to offers from a restaurant that has been slow on two or more visits
 - Tracks earnings per hour, idle time and past shifts
 - Handles stacked orders, with a timer for each restaurant
+- Shows possible earnings if you finish your quests, with the trips and time needed
 - Runs a queue of quests: when one is done, the next one starts
 - Plans your shifts and estimates trips and pay for them
 - Supports waiting at home, where only time away from home counts towards hourly pay

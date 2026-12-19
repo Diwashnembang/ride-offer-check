@@ -44,7 +44,7 @@ label{display:block;font-weight:600;margin-bottom:4px}
 </style>
 <section class="now"><div class="in">
   <h1 class="vh">Take or skip</h1>
-  <div class="top"><span id="state">Not on a shift</span><span id="saved">Loading</span><span id="glance"></span></div>
+  <div class="top"><span id="state">Not on a shift</span><span id="saved">Loading</span><button id="glance" aria-label="Possible earnings"></button></div>
   <div class="mid"><div class="big clock" id="clock">0:00</div><p id="say" data-in="ride"></p><div class="side" id="side" data-in="ride"></div></div>
   <div id="orderBox" data-in="ride" hidden>
     <button id="liveBtn" class="field"><small id="livePlaceL">Restaurant</small><b id="liveName"></b></button>
@@ -85,6 +85,8 @@ body[data-tab=ride]:not(.order){display:flex;flex-direction:column;min-height:10
 body{padding-bottom:65px!important}.two{padding-block:7px!important;gap:7px!important}.offer{gap:7px!important}.offer .chips button,.one{min-height:44px!important;padding-block:2px}#strip,.foot .one{min-height:40px!important}#strip{padding-block:3px}#go button{min-height:48px;line-height:1.1}.pair input{min-height:50px}
 @media(max-height:660px){.verdict{padding-block:6px}.verdict .big{font-size:38px}.verdict #line{font-size:14px}}
 body[data-tab=ride] .more{display:none}.two label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mid p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.top span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#glance,#saved{flex:none}#strip{display:grid;align-content:center}
+#glance{position:relative;min-height:0!important;padding:0!important;border:0;text-decoration:underline;text-underline-offset:3px}#glance::after{content:"";position:absolute;inset:-12px -12px -8px}
+.poss{display:grid;gap:12px}.pc{background:var(--soft);border-radius:10px;padding:12px 14px}.pc .big{font-size:40px;line-height:1.05;font-weight:800}.pc div:not(.big){display:flex;justify-content:space-between;gap:12px;padding-block:5px;border-top:1px solid var(--line)}.pc p{margin-bottom:6px}
 .stack1{display:grid;gap:8px}#checks{margin:0;padding:0;list-style:none}#checks li{display:flex;justify-content:space-between;gap:12px;padding-block:8px;border-top:1px solid var(--line)}
 </style>
 <main class="in two" data-in="ride">
@@ -103,6 +105,7 @@ body[data-tab=ride] .more{display:none}.two label{white-space:nowrap;overflow:hi
 <dialog id="shLive"><div class="head"><h2>Restaurant</h2><button data-x>Done</button></div><div class="sel" id="liveSel"></div><div id="liveFind"><input id="liveNew" type="search" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Search or add a restaurant" placeholder="Search or add a restaurant"><div class="picks" id="livePick"></div></div></dialog>
 <dialog id="shMaths"><div class="head"><h2>The maths</h2><button data-x>Done</button></div><ul id="checks"></ul></dialog>
 <dialog id="shShift"><div class="head"><h2>Your shift</h2><button data-x>Close</button></div><div class="stack1" id="menu"></div></dialog>
+<dialog id="shPoss"><div class="head"><h2>Possible earnings</h2><button data-x>Close</button></div><div class="poss"></div></dialog>
 <dialog id="shOpts"><div class="head"><h2>Price options</h2><button data-x>Done</button></div>
   <div><label>How busy is it?</label><div class="row chips" id="mode"><button data-v="auto">Auto</button><button data-v="7">Busy</button><button data-v="6">Normal</button><button data-v="5">Quiet</button></div><p class="mute" id="modeNote" style="margin-top:4px"></p></div>
   <div class="row chips"><button id="slow">Slow restaurant +5</button></div>
@@ -149,6 +152,7 @@ body[data-tab=ride] .more{display:none}.two label{white-space:nowrap;overflow:hi
     <div class="row" style="margin-top:8px"><button id="qAdd" class="main">Add a quest</button><button id="qClear">Clear finished</button></div>
     <p class="mute" id="qNote" style="margin-top:6px"></p>
   </section>
+  <section data-in="goals"><h2>Possible earnings</h2><div class="poss" style="margin-top:10px"></div></section>
   <section data-in="goals"><h2>Goal</h2>
     <div style="margin-top:12px"><label for="goal">Goal per hour, $</label><input id="goal" inputmode="decimal" style="max-width:180px"><p class="mute" id="goalNote" style="margin-top:4px"></p></div>
   </section>
@@ -350,7 +354,7 @@ function tick(){
     else{a=(held>0?'Delivering':'Riding to the restaurant')+', '+cash(o.pay)+(o.n>1?' for '+o.n+' orders':'');c=mmss(t-o.start);s=(t-o.start>o.est*M?'Over the estimate of ':'Estimate ')+o.est+' min'+(rw?'. Restaurant wait was '+mmss(rw):'')}
   }else if(L.shift){
     const w=waited(),g=all('order').filter(x=>x.shift===L.shift.id).sort((x,y)=>y.end-x.end)[0],two=g&&g.gap>=15*M,q=openQ()[0],near=q&&q.trips-q.done<=3&&chance(q).w>0;
-    a=L.at==='home'?'Waiting at home':L.at==='going'?'Riding home':'Waiting for an order';c=mmss(L.at==='home'?t-L.homeSince:w);
+    a=L.at==='home'?'Waiting at home':L.at==='going'?'Riding home':'Waiting';c=mmss(L.at==='home'?t-L.homeSince:w);
     s=L.at==='home'?'This time does not lower your hourly pay. Go out only for a good offer.':L.at==='going'?'Stay online. Tap I am home when you get there.':w<10*M?'Normal. Stay put.':w<15*M?'10 minutes gone. Move to a busier spot.':near?'Long wait, but your quest is close. Try another spot.':two||w>=30*M?'Too many long waits. Time to go home.':'15 minutes gone. Move now, or think about finishing.'}
   $('clock').hidden=!L.shift;$('saved').hidden=!!L.shift;$('glance').hidden=!L.shift;$('state').textContent=a;$('clock').textContent=c;$('say').textContent=s;
   stats()}
@@ -363,7 +367,7 @@ function sum(sh,end){const os=all('order').filter(o=>o.shift===sh.id),q=all('que
 function stats(){
   const past=all('shift').sort((a,b)=>b.start-a.start)[0],sh=S.live.shift||past,z=sh?sum(sh,sh.end||Date.now()):null;
   $('shiftTitle').textContent=S.live.shift?'This shift, '+mmss(z.on)+' online':past?'Last shift, '+day(past.start):'This shift';
-  $('shiftBox').hidden=!S.live.shift;$('glance').textContent=z?cash(z.earn)+(z.away>5*M?', '+cash(Math.round(z.per))+' an hour':' so far'):'';
+  $('shiftBox').hidden=!S.live.shift;if(S.live.shift){const x=S.live.order?null:possible().list.find(x=>x.t!=='unlikely');$('glance').textContent=cash(z.earn)+(z.away>5*M?', '+cash(Math.round(z.per))+'/hour':'')+(x?', could be '+cash(Math.round(x.total)):z.away>5*M?'':' so far')}
   $('fEarn').textContent=z?cash(z.earn):'$0';$('fRate').textContent=z&&z.away>5*M?cash(Math.round(z.per)):'$0';
   $('goalTxt').textContent=(z&&z.home?'per hour away from home, goal ':'per hour, goal ')+cash(S.live.goal);
   $('fGap').textContent=z?mn(avg(z.os.map(o=>o.gap||0))):'0 min';
@@ -398,6 +402,13 @@ function renderPlans(){
   $('pSum').textContent=P.length?'Planned: '+hrs(H2)+', about '+Math.round(T)+' trips and '+cash(Math.round(T*y.v))+(bonus?', plus '+cash(bonus)+' in quests':'')+'.':'';
   const a=pace(false),b=pace(true),g=x=>x.own?' (your average)':' (a guess)';
   $('pNote').textContent=P.length?'Uses '+a.v.toFixed(1)+' trips an hour waiting out'+g(a)+', '+b.v.toFixed(1)+' waiting at home'+g(b)+' and '+cash(y.v)+' an order'+g(y)+'. Guesses are replaced by your own numbers after 5 orders or 1 hour.':''}
+// what this shift's earnings would reach once each quest is finished, one quest after another
+function possible(){const sh=S.live.shift,z=sh?sum(sh,Date.now()):{earn:0,away:0},y=payPer(),p=pace(S.live.at!=='out');let n=0,b=0;
+  return{z,y,p,list:openQ().map(q=>{n+=q.trips-q.done;b+=q.bonus;const h=n/p.v,pay=n*y.v,total=z.earn+pay+b;return{q,n,b,h,pay,total,per:total/(z.away/H+h),t:chance(q).t}})}}
+function renderPoss(){const{z,y,p,list}=possible(),on=S.live.shift,w={likely:'You can finish this.',tight:'This will be tight.',unlikely:'You probably can\'t finish this in time.',unknown:'Add an end time and plan a shift to see if you can finish it.'};
+  const row=(a,b)=>`<div><span>${a}</span><b>${b}</b></div>`;
+  const h=(on?`<p>You have earned <b>${cash(z.earn)}</b> this shift${z.away>5*M?`, about ${cash(Math.round(z.per))} an hour`:''}.</p>`:'')+(list.map((x,i)=>`<section class="pc"><p>If you finish ${i?'the next one too, ':''}${cash(x.q.bonus)} for ${x.q.trips} trips</p><div class="big">${cash(Math.round(x.total))}</div><p>About ${cash(Math.round(x.per))} an hour. ${w[x.t]}</p>${on?row('Earned so far',cash(z.earn)):''}${row(x.n+(x.n===1?' more trip':' more trips')+' at about '+cash(y.v),'+ '+cash(Math.round(x.pay)))}${row(i?'Quest bonuses':'Quest bonus','+ '+cash(x.b))}${row('Time needed','about '+hrs(x.h))}</section>`).join('')||'<p>Add a quest to see what you could earn with it.</p>')+(list.length?`<p class="mute">An estimate, using ${p.v.toFixed(1)} trips an hour${p.own?'':' (a guess)'} and ${cash(y.v)} an order${y.own?'':' (a guess)'}.</p>`:'');
+  document.querySelectorAll('.poss').forEach(d=>{if(d.dataset.h!==h){d.innerHTML=h;d.dataset.h=h}})}
 let qSig='';
 function renderQuests(){
   const Q=S.live.quests,cur=openQ()[0],sig=Q.map(q=>q.id).join();
@@ -420,7 +431,7 @@ function render(){
   const A=known();
   $('rest').innerHTML=A.map(x=>({...x,h:S.live.hidden.includes(x.k)})).sort((a,b)=>a.h-b.h||avg(b.w)-avg(a.w)).map(x=>`<div class="it"><div><b>${esc(x.n)}</b><br><span class="mute">${x.w.length?mn(avg(x.w))+' average wait, '+x.w.length+(x.w.length>1?' visits':' visit'):'No wait timed yet'}${slowPlace(x.w)?', adds 5 min to offers':''}${x.h?', hidden':''}</span></div><button data-hide="${esc(x.k)}">${x.h?'Show':'Hide'}</button></div>`).join('')||'<p>Restaurants you add will be listed here with their average wait.</p>';
   $('shifts').innerHTML=all('shift').sort((a,b)=>b.start-a.start).slice(0,40).map(s=>{const z=sum(s,s.end);return`<div class="it"><div><b>${day(s.start)}</b><br><span class="mute">${(z.on/3600000).toFixed(1)} h, ${z.cnt} ${z.cnt===1?"order":"orders"}, ${mn(z.idle)} idle${z.home?', '+mn(z.home)+' at home':''}</span></div><div style="text-align:right"><b>${cash(z.earn)}</b><br>${cash(Math.round(z.per))} an hour</div></div>`}).join('')||'<p>Finished shifts will be listed here.</p>';
-  if(document.activeElement!==$('goal'))$('goal').value=S.live.goal;renderQuests();renderPlans()}
+  if(document.activeElement!==$('goal'))$('goal').value=S.live.goal;renderQuests();renderPlans();renderPoss()}
 
 function startShift(){S.live.shift={id:id(),start:Date.now(),home:0};S.live.waitFrom=Date.now();S.live.at='out';S.live.homeSince=null}
 // add the time spent at home to the shift
@@ -429,7 +440,7 @@ function endShift(at){bank(at);const s=S.live.shift;S.live.at='out';for(const p 
   saveRec({k:'shift',id:s.id,start:s.start,home:s.home||0,end:Math.max(at,s.start+1000)});S.live.shift=null;S.live.waitFrom=null;ending=false}
 const sheet=(i,o)=>{const d=$(i);o?d.open||d.showModal():d.close()};
 document.querySelectorAll('dialog').forEach(d=>d.onclick=e=>{if(e.target===d||'x'in e.target.dataset)d.close()});
-$('liveBtn').onclick=()=>sheet('shLive',1);$('placeBtn').onclick=()=>sheet('shPlace',1);$('optL').onclick=()=>sheet('shOpts',1);$('verdict').onclick=()=>judge()?sheet('shMaths',1):$('pay').focus();
+$('glance').onclick=()=>{renderPoss();sheet('shPoss',1)};$('liveBtn').onclick=()=>sheet('shLive',1);$('placeBtn').onclick=()=>sheet('shPlace',1);$('optL').onclick=()=>sheet('shOpts',1);$('verdict').onclick=()=>judge()?sheet('shMaths',1):$('pay').focus();
 $('shShift').addEventListener('close',()=>{if(ending){ending=false;renderNow()}});
 $('acts').onclick=$('side').onclick=$('menu').onclick=e=>{const a=e.target.dataset.a,L=S.live,t=Date.now();if(!a)return;
   if(a==='menu')return sheet('shShift',1);
@@ -511,7 +522,7 @@ const TABS=['ride','goals','plan','history'];
 function route(){const t=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'ride';document.body.dataset.tab=t;
   document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0)}
 addEventListener('hashchange',route);route();
-showDraft();render();setInterval(()=>{tick();if(Date.now()%15000<1000){renderOffer();renderQuests();renderPlans()}},1000);
+showDraft();render();setInterval(()=>{tick();if(Date.now()%15000<1000){renderOffer();renderQuests();renderPlans();renderPoss()}},1000);
 keep()||($('saved').textContent='Not saving here');connect();
 }
 </script>
