@@ -69,7 +69,7 @@ label{display:block;font-weight:600;margin-bottom:4px}
     <h2>New offer</h2>
     <div class="pair"><div><label for="pay" id="payL">Pay, $</label><input id="pay" inputmode="decimal" autocomplete="off" placeholder="0"></div><div><label for="mins" id="minsL">Minutes</label><input id="mins" inputmode="numeric" autocomplete="off" placeholder="0"></div></div>
     <div><label>Orders in this offer</label><div class="row chips even" id="cnt"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div></div>
-    <div><label id="dropL">Where the drop-off is</label><div class="row chips even" id="drop"><button data-v="0">Near restaurants</button><button data-v="5">5 min ride back</button><button data-v="10">10 min ride back</button></div></div>
+    <div><label id="dropL">Ride back after the drop-off</label><div class="row chips even" id="drop"><button data-v="0">0-2 min</button><button data-v="5">3-7 min</button><button data-v="10">8-12 min</button><button data-v="15">13+ min</button></div><p class="mute" id="dropNote" style="margin-top:4px"></p></div>
     <div><label for="place">Restaurant (optional)</label><input id="place" list="places" maxlength="60" autocomplete="off"><datalist id="places"></datalist><p class="mute" id="placeNote"></p></div>
     <div class="row chips"><button id="slow">Slow restaurant +5</button></div>
     <div><label>How busy is it?</label><div class="row chips" id="mode"><button data-v="auto">Auto</button><button data-v="7">Busy</button><button data-v="6">Normal</button><button data-v="5">Quiet</button></div><p class="mute" id="modeNote" style="margin-top:4px"></p></div>
@@ -114,7 +114,6 @@ label{display:block;font-weight:600;margin-bottom:4px}
     <div id="plans" style="margin-top:10px"></div>
     <div class="row" style="margin-top:8px"><button id="pAdd">Plan a shift</button></div>
     <p id="pSum" style="margin-top:8px;font-weight:600"></p><p class="mute" id="pNote"></p>
-    <div style="margin-top:12px"><label for="homeMin">Ride home from the restaurants, minutes</label><input id="homeMin" inputmode="numeric" style="max-width:180px"></div>
   </section>
   <section><h2>Quests and goal</h2>
     <p class="mute">Add them in the order they unlock. When one is done, its bonus goes into your pay and the next one starts.</p>
@@ -142,10 +141,10 @@ const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
 const norm=s=>String(s||'').trim().toLowerCase();
 const copyOf=o=>JSON.parse(JSON.stringify(o));
-const freshDraft=()=>({pay:'',mins:'',n:1,drop:0,slow:null,place:''});
+const freshDraft=()=>({pay:'',mins:'',n:1,drop:null,slow:null,place:''});
 
 // live = what is happening now plus settings; recs = finished orders, shifts and quest bonuses
-let S={live:{upd:0,shift:null,waitFrom:null,order:null,mode:'auto',goal:31,quests:[],plans:[],at:'out',homeSince:null,homeMin:5},recs:{},draft:freshDraft()};
+let S={live:{upd:0,shift:null,waitFrom:null,order:null,mode:'auto',goal:31,quests:[],plans:[],at:'out',homeSince:null},recs:{},draft:freshDraft()};
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.live)S={...S,...o,draft:{...freshDraft(),...o.draft}}}catch(e){}
 
 // a finished or running order has stops: one per restaurant, c = how many orders were collected there
@@ -153,7 +152,7 @@ const newStop=p=>({place:p||'',arr:null,pick:null,c:1});
 const stopsOf=o=>o.stops||[{place:o.place||'',arr:o.arr,pick:o.pick,c:o.n||1}];
 // older saved data had one quest and one restaurant per order
 function fixLive(L){
-  L.quests??=[];L.plans??=[];L.at??='out';L.homeSince??=null;L.homeMin??=5;
+  L.quests??=[];L.plans??=[];L.at??='out';L.homeSince??=null;
   if(L.q){if(L.q.trips&&L.q.bonus&&!L.quests.length)L.quests.push({id:id(),trips:L.q.trips,bonus:L.q.bonus,done:L.q.done||0,paid:L.q.done>=L.q.trips?'old':null});delete L.q}
   if(L.order&&!L.order.stops){L.order.stops=stopsOf(L.order);L.order.n=L.order.n||1;L.order.dropped=0}
   return L}
@@ -192,8 +191,8 @@ const H=3600000;
 const isHome=s=>s.home>0||!!s.homeSince;
 function pace(home){const ss=[...all('shift'),...(S.live.shift?[{...S.live.shift,homeSince:S.live.homeSince,end:Date.now()}]:[])].filter(x=>isHome(x)===home),h=ss.reduce((x,o)=>x+o.end-o.start,0)/H,ids=new Set(ss.map(x=>x.id)),
   n=all('order').reduce((x,o)=>x+(ids.has(o.shift)?o.n||1:0),0);
-  return n>=5&&h>=1?{v:n/h,own:true}:{v:home?1.5:2.5,own:false}}
-const payPer=()=>{const o=all('order'),n=o.reduce((x,y)=>x+(y.n||1),0);return n>=5?{v:o.reduce((x,y)=>x+y.pay,0)/n,own:true}:{v:8,own:false}};
+  return n>=5||(n>0&&h>=1)?{v:n/h,own:true}:{v:home?1.5:2.5,own:false}}
+const payPer=()=>{const o=all('order'),n=o.reduce((x,y)=>x+(y.n||1),0);return n>=5||(n>0&&(pace(false).own||pace(true).own))?{v:o.reduce((x,y)=>x+y.pay,0)/n,own:true}:{v:8,own:false}};
 const clock=(p,k)=>+new Date(p.date+'T'+p[k]);
 function ends(p){const a=clock(p,'from'),b=clock(p,'to');return b<=a?b+24*H:b}
 const upcoming=()=>S.live.plans.filter(p=>!(ends(p)<=Date.now()));
@@ -216,19 +215,21 @@ function settle(q){const full=ready(q)&&q.done>=q.trips;
   else if(full&&S.recs[q.paid]&&S.recs[q.paid].pay!==q.bonus)saveRec({...S.recs[q.paid],pay:q.bonus})}
 function isSlow(){const w=waitsOf(S.draft.place);return S.draft.slow??(w.length>0&&avg(w)>=8*M)}
 const fromHome=()=>S.live.at!=='out'&&!S.live.order;
-const dropMin=v=>fromHome()?(v?S.live.homeMin+v-5:0):v;
+// unpaid ride back: what you tapped, or 5 min from home and 0 out until you tap
+const back=()=>S.draft.drop??(fromHome()?5:0);
 function judge(){
   const D=S.draft,pay=num(D.pay),m=num(D.mins);if(!pay||!m)return null;
-  const add=dropMin(D.drop)+(isSlow()?5:0),tot=m+add,q=questPer(D.n),val=pay+q,p=price(),need=tot*p.r/10,x=val/need;
-  return{v:x>=.999?'take':x>=.9?'maybe':'skip',pay,m,add,tot,q,val,p,need}}
+  const add=back()+(isSlow()?5:0),tot=m+add,q=questPer(D.n),val=pay+q,p=price(),need=tot*p.r/10,x=val/need;
+  return{v:x>=.999?'take':x>=.9?'maybe':'skip',pay,m,add,back:back(),tot,q,val,p,need}}
 
 function renderOffer(){
   const D=S.draft,j=judge(),p=price(),w=waitsOf(D.place);
-  document.querySelectorAll('#drop button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.v===D.drop);b.textContent=(fromHome()?{0:'Close to home',5:'Near restaurants',10:'Further away'}:{0:'Near restaurants',5:'5 min ride back',10:'10 min ride back'})[b.dataset.v]});
+  document.querySelectorAll('#drop button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===back()));
   document.querySelectorAll('#cnt button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===D.n));
   const on=!!S.live.order,many=D.n>1;
   $('payL').textContent=on?'Extra pay, $':many?'Total pay, $':'Pay, $';$('minsL').textContent=on?'Extra minutes':many?'Total minutes':'Minutes';
-  $('dropL').textContent=many?'Where the last drop-off is':'Where the drop-off is';
+  $('dropL').textContent=(fromHome()?'Ride home':'Ride back')+' after the '+(many?'last ':'')+'drop-off';
+  $('dropNote').textContent=on?'Only the extra ride back this order adds.':fromHome()?'From the customer to your home.':'From the customer to the nearest busy restaurants.';
   $('stackNote').textContent=on?'You are on an order. Type only the extra pay and extra minutes this one adds.':many?'Type the total pay and total minutes for all '+D.n+' orders.':'';
   document.querySelectorAll('#mode button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===String(S.live.mode));const n={7:'Busy',6:'Normal',5:'Quiet'}[b.dataset.v];if(n)b.innerHTML=n+'<br>'+cash(rate(+b.dataset.v))});
   $('slow').setAttribute('aria-pressed',isSlow());
@@ -240,7 +241,7 @@ function renderOffer(){
   $('word').textContent=j?{take:'Take it',maybe:'Close',skip:'Skip it'}[j.v]:'Ready';
   const gap=j?Math.abs(j.val-j.need):0;
   $('why').textContent=!j?'Type the pay and minutes from the offer.':j.v==='take'?(gap<.01?'Exactly what you want.':cash(gap)+' more than you need.'):j.v==='maybe'?'Only '+cash(gap)+' short. Take it if nothing else is coming.':cash(gap)+' too low.';
-  $('checks').innerHTML=!j?'':[['You want at least',cash(j.need)],...(j.q?[['Offer pays',cash(j.pay)],['Quest adds',cash(j.q)]]:[]),['Offer is worth',cash(j.val)],['Total time',j.tot+' min'+(j.add?' ('+j.m+' + '+j.add+')':'')],['Rate on the job',cash(j.val/j.tot*60)+' an hour']].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('')}
+  $('checks').innerHTML=!j?'':[['You want at least',cash(j.need)],...(j.q?[['Offer pays',cash(j.pay)],['Quest adds',cash(j.q)]]:[]),['Offer is worth',cash(j.val)],['Offer minutes',j.m+' min'],...(j.back?[[fromHome()?'Ride home':'Ride back','+ '+j.back+' min']]:[]),...(j.add>j.back?[['Slow restaurant','+ 5 min']]:[]),['Total time',j.tot+' min'],['Rate on the job',cash(j.val/j.tot*60)+' an hour']].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('')}
 
 const btn=(i,t,m)=>`<button data-a="${i}"${m?' class="main"':''}>${t}</button>`;
 let ending=false;
@@ -312,8 +313,7 @@ function renderPlans(){
   const bonus=openQ().filter(q=>q.end&&chance(q).t==='likely').reduce((x,q)=>x+q.bonus,0);
   $('pSum').textContent=P.length?'Planned: '+hrs(H2)+', about '+Math.round(T)+' trips and '+cash(Math.round(T*y.v))+(bonus?', plus '+cash(bonus)+' in quests':'')+'.':'';
   const a=pace(false),b=pace(true),g=x=>x.own?' (your average)':' (a guess)';
-  $('pNote').textContent=P.length?'Uses '+a.v.toFixed(1)+' trips an hour waiting out'+g(a)+', '+b.v.toFixed(1)+' waiting at home'+g(b)+' and '+cash(y.v)+' an order'+g(y)+'. Guesses are replaced after 5 orders.':'';
-  if(document.activeElement!==$('homeMin'))$('homeMin').value=S.live.homeMin}
+  $('pNote').textContent=P.length?'Uses '+a.v.toFixed(1)+' trips an hour waiting out'+g(a)+', '+b.v.toFixed(1)+' waiting at home'+g(b)+' and '+cash(y.v)+' an order'+g(y)+'. Guesses are replaced by your own numbers after 5 orders or 1 hour.':''}
 let qSig='';
 function renderQuests(){
   const Q=S.live.quests,cur=openQ()[0],sig=Q.map(q=>q.id).join();
@@ -380,7 +380,6 @@ $('pAdd').onclick=()=>{const P=S.live.plans,l=upcoming().at(-1),d=l?new Date(l.d
 $('plans').onchange=e=>{const p=S.live.plans.find(x=>x.id===e.target.closest('[data-p]')?.dataset.p),k=e.target.dataset.k;if(p&&k&&e.target.value){p[k]=e.target.value;saveLive();render()}};
 $('plans').onclick=e=>{const rm=e.target.dataset.rm,h=e.target.dataset.h;if(rm)act('Planned shift removed',()=>S.live.plans=S.live.plans.filter(p=>p.id!==rm));
   else if(h){const p=S.live.plans.find(x=>x.id===e.target.closest('[data-p]').dataset.p);p.home=h==='1';saveLive();render()}};
-$('homeMin').onchange=e=>{S.live.homeMin=Math.round(num(e.target.value));saveLive();render()};
 $('quests').onchange=e=>{const q=S.live.quests.find(x=>x.id===e.target.closest('[data-q]')?.dataset.q),k=e.target.dataset.k;if(!q||!k)return;
   if(k==='end')q.end=e.target.value?+new Date(e.target.value):null;
   else q[k]=k==='bonus'?num(e.target.value):Math.round(num(e.target.value));settle(q);saveLive();render()};
