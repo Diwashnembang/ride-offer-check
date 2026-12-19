@@ -222,36 +222,55 @@ $('undo').onclick=()=>{if(!prev)return;
 const waited=()=>S.live.waitFrom&&!S.live.order?Date.now()-S.live.waitFrom:0;
 function waitsOf(name){const n=norm(name);return n?all('order').flatMap(stopsOf).filter(o=>norm(o.place)===n&&o.arr&&o.pick).map(o=>o.pick-o.arr):[]}
 // levels 7, 6 and 5 are dollars per 10 min at a $31 goal; they scale with the goal, to the nearest 25c
+const NAMES={7:'busy',6:'normal',5:'quiet'};
+// busy: Friday to Sunday dinner. Normal: lunch and weeknight dinner. Quiet: everything else
+function levelAt(x){const d=new Date(x),h=d.getHours()+d.getMinutes()/60,we=[0,5,6].includes(d.getDay()),din=h>=17.5&&h<21,lun=h>=11.5&&h<14;return din&&we?7:din||lun?6:5}
+// the planned shift you are in can set the level by hand
+const planNow=()=>upcoming().find(p=>clock(p,'from')<=Date.now());
+function levelNow(){const p=planNow();if(p?.lv)return{lv:p.lv,t:'Planned as '+NAMES[p.lv]};const lv=levelAt(Date.now()),h=new Date().getHours();return{lv,t:lv===7?'Busy dinner':lv===5?'Quiet hours':h<17?'Lunch':'Weeknight dinner'}}
+// hours between two times at each level, or all at one level if it was set by hand
+function split(a,b,lv){const o={7:0,6:0,5:0};let t=a;while(t<b){let n=b;if(!lv)for(const[h,m]of[[11,30],[14,0],[17,30],[21,0],[24,0]]){const d=new Date(t);d.setHours(h,m,0,0);if(+d>t){n=Math.min(b,+d);break}}
+  o[lv||levelAt(t)]+=(n-t)/3600000;t=n}return o}
 const rate=l=>Math.max(.25,Math.round(l*S.live.goal/31*4)/4);
 function price(){
   // from home only time away costs you, so the price is the goal itself with no allowance for waiting
   if(S.live.mode==='auto'&&S.live.at!=='out'){const x=Math.max(.25,Math.round(S.live.goal/6*4)/4);return{r:x,t:'Waiting from home: wants '+cash(x)+' for every 10 minutes away from home.'}}
   if(S.live.mode!=='auto')return{r:rate(+S.live.mode),t:'You set this yourself.'};
-  const d=new Date(),h=d.getHours()+d.getMinutes()/60,we=[0,5,6].includes(d.getDay()),din=h>=17.5&&h<21,lun=h>=11.5&&h<14;
-  let r=5,t='Quiet hours';if(din&&we){r=7;t='Busy dinner'}else if(din||lun){r=6;t=din?'Weeknight dinner':'Lunch'}
+  const now=levelNow();let r=now.lv,t=now.t;
   if(r>5&&waited()>=10*M){r--;t+=', lowered because you have waited 10+ min'}
   return{r:rate(r),t:t+': wants '+cash(rate(r))+' for every 10 minutes.'}}
 const ready=q=>q.trips>0&&q.bonus>0,gone=q=>!!q.end&&q.end<=Date.now(),openQ=()=>S.live.quests.filter(q=>ready(q)&&q.done<q.trips&&!gone(q));
 // your own trips per hour online, once there is enough to go on
 const H=3600000;
 const isHome=s=>s.home>0||!!s.homeSince;
-function pace(home){const ss=[...all('shift'),...(S.live.shift?[{...S.live.shift,homeSince:S.live.homeSince,end:Date.now()}]:[])].filter(x=>isHome(x)===home),h=ss.reduce((x,o)=>x+o.end-o.start,0)/H,ids=new Set(ss.map(x=>x.id)),
-  n=all('order').reduce((x,o)=>x+(ids.has(o.shift)?o.n||1:0),0);
-  return n>=5||(n>0&&h>=1)?{v:n/h,own:true}:{v:home?1.5:2.5,own:false}}
-const payPer=()=>{const o=all('order'),n=o.reduce((x,y)=>x+(y.n||1),0);return n>=5||(n>0&&(pace(false).own||pace(true).own))?{v:o.reduce((x,y)=>x+y.pay,0)/n,own:true}:{v:8,own:false}};
+const GUESS={out:{7:3,6:2.5,5:1.5},home:{7:1.8,6:1.5,5:1}};
+// hours on shift and trips done at each level, waiting out and waiting at home counted apart
+let memo=null;
+function learned(){if(memo&&Date.now()-memo.at<1000)return memo;
+  const z=()=>({7:{h:0,n:0},6:{h:0,n:0},5:{h:0,n:0}}),m={at:Date.now(),out:z(),home:z(),h:0,n:0},by={};
+  for(const x of[...all('shift'),...(S.live.shift?[{...S.live.shift,homeSince:S.live.homeSince,lv:planNow()?.lv,end:Date.now()}]:[])]){const k=isHome(x)?'home':'out',o=split(x.start,x.end,x.lv);by[x.id]={k,lv:x.lv};for(const l in o){m[k][l].h+=o[l];m.h+=o[l]}}
+  for(const o of all('order')){const b=by[o.shift];if(b){m[b.k][b.lv||levelAt(o.start)].n+=o.n||1;m.n+=o.n||1}}
+  return memo=m}
+const enough=x=>x.n>=5||(x.n>0&&x.h>=1);
+function pace(home,lv){const k=home?'home':'out',x=learned()[k][lv];return enough(x)?{v:x.n/x.h,own:true}:{v:GUESS[k][lv],own:false}}
+const payPer=()=>{const o=all('order'),n=o.reduce((x,y)=>x+(y.n||1),0);return enough({n,h:learned().h})?{v:o.reduce((x,y)=>x+y.pay,0)/n,own:true}:{v:8,own:false}};
 const clock=(p,k)=>+new Date(p.date+'T'+p[k]);
 function ends(p){const a=clock(p,'from'),b=clock(p,'to');return b<=a?b+24*H:b}
 const upcoming=()=>S.live.plans.filter(p=>!(ends(p)<=Date.now()));
-const hoursIn=(p,till=Infinity)=>Math.max(0,Math.min(ends(p),till)-Math.max(clock(p,'from'),Date.now()))/H||0;
+// hours and trips left in a planned shift, up to a time
+function planned(p,till=Infinity){const a=Math.max(clock(p,'from'),Date.now()),b=Math.min(ends(p),till),by=b>a?split(a,b,p.lv):{7:0,6:0,5:0};let h=0,n=0,own=true;
+  for(const l in by)if(by[l]){const x=pace(!!p.home,l);h+=by[l];n+=by[l]*x.v;own=own&&x.own}return{h,n,own,by}}
 // riding hours planned before a quest ends; an unplanned shift you are on counts for one more hour
 function timeFor(q){const ps=upcoming(),t=Date.now();if(!ps.length||!q.end)return null;
-  let out=0,home=0;for(const p of ps){const h=hoursIn(p,q.end);p.home?home+=h:out+=h}
-  if(S.live.shift&&!ps.some(p=>clock(p,'from')<=t)){const x=Math.min(1,(q.end-t)/H);S.live.at!=='out'?home+=x:out+=x}
-  return{h:out+home,can:out*pace(false).v+home*pace(true).v}}
+  let h=0,can=0;for(const p of ps){const x=planned(p,q.end);h+=x.h;can+=x.n}
+  if(S.live.shift&&!planNow()){const x=Math.min(1,(q.end-t)/H);h+=x;can+=x*pace(S.live.at!=='out',levelNow().lv).v}
+  return{h,can}}
+// average speed over what is planned, or your speed right now if nothing is
+function usual(){let h=0,n=0,own=true;for(const p of upcoming()){const x=planned(p);h+=x.h;n+=x.n;own=own&&x.own}return h?{v:n/h,own}:pace(S.live.at!=='out',levelNow().lv)}
 // w = how much of the bonus counts towards an offer: likely all, tight half, unlikely none
 function chance(q){let need=0;for(const x of openQ()){need+=x.trips-x.done;if(x.id===q.id)break}
   const T=timeFor(q);if(!T)return{need,w:1,t:'unknown'};
-  const{h,can}=T,x=can/need,p={v:h?can/h:pace(false).v};return{need,h,can,p,...(x>=1.2?{w:1,t:'likely'}:x>=.9?{w:.5,t:'tight'}:{w:0,t:'unlikely'})}}
+  const{h,can}=T,x=can/need,p={v:h?can/h:1};return{need,h,can,p,...(x>=1.2?{w:1,t:'likely'}:x>=.9?{w:.5,t:'tight'}:{w:0,t:'unlikely'})}}
 // what n more trips are worth, running on into the next quest if one finishes
 function questPer(n=1){let v=0;for(const q of openQ()){if(n<=0)break;const left=q.trips-q.done,k=Math.min(n,left);v+=chance(q).w*k*(left<=3?q.bonus/left:q.bonus/q.trips);n-=k}return v}
 function addTrips(n){for(const q of openQ()){if(n<=0)break;const k=Math.min(n,q.trips-q.done);q.done+=k;n-=k;settle(q)}}
@@ -330,7 +349,8 @@ function renderOffer(){
   $('word').hidden=!j;$('word').textContent=j?{take:'Take it',maybe:'Close',skip:'Skip it'}[j.v]:'';
   $('cheat').innerHTML=j||on?'':[5,10,15,20].map(m=>`<span>${m} min<b>${least(m)?cash(least(m)):'Any'}</b></span>`).join('');
   const gap=j?Math.abs(j.val-j.need):0;
-  $('why').textContent=!j?(on?hint:questPer(D.n)?'Take it if it pays (quest counted):':'Take it if it pays at least:'):j.v==='take'?(gap<.01?'Exactly what you want.':cash(gap)+' more than you need.'):j.v==='maybe'?'Only '+cash(gap)+' short. Take it if nothing else is coming.':cash(gap)+' too low.';
+  const qc=openQ()[0],qt=qc&&chance(qc).t,qp=questPer(1);
+  $('why').textContent=!j?(on?hint:qp?'Quest adds '+cash(qp)+' an order'+(qt==='tight'?' (half, tight)':qt==='unknown'?' (no shift planned)':'')+'. Take it if it pays:':qc?'No quest bonus, you can\'t finish it in your planned shifts. Take it if it pays:':'Take it if it pays at least:'):j.v==='take'?(gap<.01?'Exactly what you want.':cash(gap)+' more than you need.'):j.v==='maybe'?'Only '+cash(gap)+' short. Take it if nothing else is coming.':cash(gap)+' too low.';
   $('checks').innerHTML=!j?'':[['You want at least',cash(j.need)],...(j.q?[['Offer pays',cash(j.pay)],['Quest adds',cash(j.q)]]:[]),['Offer is worth',cash(j.val)],['Offer minutes',j.m+' min'],...(j.back?[[fromHome()?'Ride home':'Ride back','+ '+j.back+' min']]:[]),...(j.add>j.back?[['Slow restaurant','+ '+(j.add-j.back)+' min']]:[]),['Total time',j.tot+' min'],['Rate on the job',cash(j.val/j.tot*60)+' an hour']].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('')}
 
 const btn=(i,t,m)=>`<button data-a="${i}"${m?' class="main"':''}>${t}</button>`;
@@ -386,7 +406,7 @@ const namesOf=o=>[...new Set(stopsOf(o).map(x=>x.place).filter(Boolean))].join('
 const restOf=o=>{const w=stopsOf(o).filter(x=>x.arr&&x.pick);return w.length?w.reduce((x,y)=>x+y.pick-y.arr,0):null};
 const forInput=t=>{if(!t)return'';const d=new Date(t),p=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())};
 const span=ms=>{const m=Math.max(0,Math.round(ms/M)),d=Math.floor(m/1440),h=Math.floor(m/60)%24;return d?d+'d '+h+'h':h?h+'h '+m%60+'m':m+' min'};
-const hrs=h=>h<1?Math.round(h*60)+' min':(Math.round(h*10)/10)+' hours';
+const hrs=h=>h<1?Math.round(h*60)+' min':(Math.round(h*10)/10)+(Math.round(h*10)===10?' hour':' hours');
 function tell(q){
   if(!ready(q)||q.done>=q.trips)return{t:'',c:''};
   if(gone(q))return{t:'Ended with '+q.done+' of '+q.trips+' done. If you did finish, correct Done.',c:'no'};
@@ -397,19 +417,20 @@ function tell(q){
 let pSig='-',fresh='';
 function renderPlans(){
   const P=upcoming(),sig=P.map(p=>p.id).join(),y=payPer();
-  if(sig!==pSig){pSig=sig;$('plans').innerHTML=P.map((p,i)=>`<div class="q" data-p="${esc(p.id)}"><div class="head"><b></b><button data-rm="${esc(p.id)}" aria-label="Remove planned shift ${i+1}">Remove</button></div><p class="when mute"></p><div class="row"><button data-h="0">Wait out</button><button data-h="1">Wait at home</button></div><details${p.id===fresh?' open':''}><summary>Change day or time</summary><div class="f">`+[['date','Date','date'],['from','Start','time'],['to','Finish','time']].map(([k,l,t])=>`<div${k==='date'?' class="wide"':''}><label for="p-${k}-${esc(p.id)}">${l}</label><input id="p-${k}-${esc(p.id)}" data-k="${k}" type="${t}"></div>`).join('')+'</div></details></div>').join('')||'<p>No shifts planned yet. Add your next one and the app works out your trips and pay.</p>'}
+  if(sig!==pSig){pSig=sig;$('plans').innerHTML=P.map((p,i)=>`<div class="q" data-p="${esc(p.id)}"><div class="head"><b></b><button data-rm="${esc(p.id)}" aria-label="Remove planned shift ${i+1}">Remove</button></div><p class="when mute"></p><div class="row"><button data-h="0">Wait out</button><button data-h="1">Wait at home</button></div><details${p.id===fresh?' open':''}><summary>Change day, time or how busy</summary><div class="f">`+[['date','Date','date'],['from','Start','time'],['to','Finish','time']].map(([k,l,t])=>`<div${k==='date'?' class="wide"':''}><label for="p-${k}-${esc(p.id)}">${l}</label><input id="p-${k}-${esc(p.id)}" data-k="${k}" type="${t}"></div>`).join('')+'</div><p style="font-weight:600;margin-bottom:4px">How busy will it be?</p><div class="row even" style="margin:0 0 10px"><button data-lv="0">Auto</button><button data-lv="7">Busy</button><button data-lv="6">Normal</button><button data-lv="5">Quiet</button></div></details></div>').join('')||'<p>No shifts planned yet. Add your next one and the app works out your trips and pay.</p>'}
   let H2=0,T=0;
-  P.forEach((p,i)=>{const d=$('plans').children[i],h=hoursIn(p),n=h*pace(!!p.home).v;H2+=h;T+=n;
+  P.forEach((p,i)=>{const d=$('plans').children[i],x=planned(p),h=x.h,n=x.n;H2+=h;T+=n;
     d.querySelector('b').textContent=day(clock(p,'from'))+', '+time(clock(p,'from'))+' to '+time(ends(p));
-    d.querySelector('.when').textContent='About '+Math.round(n)+' trips and '+cash(Math.round(n*y.v))+(h<(ends(p)-clock(p,'from'))/H-.02?' in the time left':'');
+    d.querySelector('.when').textContent='About '+Math.round(n)+' trips and '+cash(Math.round(n*y.v))+(h<(ends(p)-clock(p,'from'))/H-.02?' in the time left':'')+'. '+[7,6,5].filter(l=>x.by[l]>.02).map(l=>hrs(x.by[l])+' '+NAMES[l]).join(', ')+(p.lv?' (set by you)':'')+'.';
+    d.querySelectorAll('[data-lv]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.lv===(p.lv||0)));
     d.querySelectorAll('input').forEach(e=>{if(e!==document.activeElement)e.value=p[e.dataset.k]});
     d.querySelectorAll('[data-h]').forEach(b=>b.setAttribute('aria-pressed',!!p.home===(b.dataset.h==='1')))});
   const bonus=openQ().filter(q=>q.end&&chance(q).t==='likely').reduce((x,q)=>x+q.bonus,0);
   $('pSum').textContent=P.length?'Planned: '+hrs(H2)+', about '+Math.round(T)+' trips and '+cash(Math.round(T*y.v))+(bonus?', plus '+cash(bonus)+' in quests':'')+'.':'';
-  const a=pace(false),b=pace(true),g=x=>x.own?' (your average)':' (a guess)';
-  $('pNote').textContent=P.length?'Uses '+a.v.toFixed(1)+' trips an hour waiting out'+g(a)+', '+b.v.toFixed(1)+' waiting at home'+g(b)+' and '+cash(y.v)+' an order'+g(y)+'. Guesses are replaced by your own numbers after 5 orders or 1 hour.':''}
+  const g=x=>x.own?' (yours)':' (a guess)',say=k=>[7,6,5].map(l=>{const x=pace(k,l);return NAMES[l]+' '+x.v.toFixed(1)+g(x)}).join(', ');
+  $('pNote').textContent=P.length?(P.some(p=>!p.home)?'Trips an hour waiting out: '+say(false)+'. ':'')+(P.some(p=>p.home)?'Waiting at home: '+say(true)+'. ':'')+'Pay is '+cash(y.v)+' an order'+g(y)+'. Each guess is replaced by your own number after 5 orders or 1 hour at that level.':''}
 // what this shift's earnings would reach once each quest is finished, one quest after another
-function possible(){const sh=S.live.shift,z=sh?sum(sh,Date.now()):{earn:0,away:0},y=payPer(),p=pace(S.live.at!=='out');let n=0,b=0;
+function possible(){const sh=S.live.shift,z=sh?sum(sh,Date.now()):{earn:0,away:0},y=payPer(),p=usual();let n=0,b=0;
   return{z,y,p,list:openQ().map(q=>{n+=q.trips-q.done;b+=q.bonus;const h=n/p.v,pay=n*y.v,total=z.earn+pay+b;return{q,n,b,h,pay,total,per:total/(z.away/H+h),t:chance(q).t}})}}
 function renderPoss(){const{z,y,p,list}=possible(),on=S.live.shift,w={likely:'You can finish this.',tight:'This will be tight.',unlikely:'You probably can\'t finish this in time.',unknown:'Add an end time and plan a shift to see if you can finish it.'};
   const row=(a,b)=>`<div><span>${a}</span><b>${b}</b></div>`;
@@ -430,7 +451,7 @@ function renderQuests(){
   $('qNote').textContent=cur?(questPer()?'Adding '+cash(questPer())+' to each order right now.':'Not adding a bonus to offers, because you are unlikely to finish in time.'):Q.some(ready)?'All quests finished.':'Add a quest only if you expect to finish it.';
   $('goalNote').textContent='Prices now: busy '+cash(rate(7))+', normal '+cash(rate(6))+', quiet '+cash(rate(5))+' for every 10 minutes.'}
 function render(){
-  renderNow();renderOffer();tick();
+  memo=null;  renderNow();renderOffer();tick();
   const os=all('order').sort((a,b)=>b.end-a.end);
   if(!$('orders').contains(document.activeElement)||document.activeElement.tagName!=='INPUT')
   $('orders').innerHTML=os.slice(0,40).map(o=>{const w=restOf(o);return`<div class="it"><div><b>${esc(namesOf(o)||'Order')}</b><br><span class="mute">${day(o.end)} ${time(o.end)}, ${o.n>1?o.n+' orders, ':''}${mn(o.end-o.start)}, ${Math.round(o.pay/Math.max(1,(o.end-o.start)/M)*100)}c a min${w==null?'':', restaurant '+mn(w)}</span></div><div class="row"><input aria-label="Pay" inputmode="decimal" data-pay="${esc(o.id)}" value="${esc(o.pay.toFixed(2))}"><button data-del="${esc(o.id)}" aria-label="Delete order">Delete</button></div></div>`}).join('')||'<p>Delivered orders will be listed here.</p>';
@@ -442,8 +463,8 @@ function render(){
 function startShift(){S.live.shift={id:id(),start:Date.now(),home:0};S.live.waitFrom=Date.now();S.live.at='out';S.live.homeSince=null}
 // add the time spent at home to the shift
 function bank(t){const L=S.live;if(L.homeSince&&L.shift)L.shift.home=(L.shift.home||0)+Math.max(0,t-L.homeSince);L.homeSince=null}
-function endShift(at){bank(at);const s=S.live.shift;S.live.at='out';for(const p of upcoming())if(clock(p,'from')<=Date.now()){S.live.plans=S.live.plans.filter(x=>x!==p)}
-  saveRec({k:'shift',id:s.id,start:s.start,home:s.home||0,end:Math.max(at,s.start+1000)});S.live.shift=null;S.live.waitFrom=null;ending=false}
+function endShift(at){bank(at);const s=S.live.shift,lv=planNow()?.lv||null;S.live.at='out';for(const p of upcoming())if(clock(p,'from')<=Date.now()){S.live.plans=S.live.plans.filter(x=>x!==p)}
+  saveRec({k:'shift',id:s.id,start:s.start,lv,home:s.home||0,end:Math.max(at,s.start+1000)});S.live.shift=null;S.live.waitFrom=null;ending=false}
 const sheet=(i,o)=>{const d=$(i);o?d.open||d.showModal():d.close()};
 document.querySelectorAll('dialog').forEach(d=>d.onclick=e=>{if(e.target===d||'x'in e.target.dataset)d.close()});
 $('glance').onclick=()=>{renderPoss();sheet('shPoss',1)};$('liveBtn').onclick=()=>sheet('shLive',1);$('placeBtn').onclick=()=>sheet('shPlace',1);$('optL').onclick=()=>sheet('shOpts',1);$('verdict').onclick=()=>judge()?sheet('shMaths',1):$('pay').focus();
@@ -491,8 +512,9 @@ wire('live',()=>{const p=S.live.order&&where(S.live.order).cur.place;return p?[p
 $('pAdd').onclick=()=>{const P=S.live.plans,l=upcoming().at(-1),d=l?new Date(l.date+'T12:00'):new Date(),p=x=>String(x).padStart(2,'0');if(l||d.getHours()>=20)d.setDate(d.getDate()+1);
   fresh=id();P.push({id:fresh,date:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),from:l?.from||'17:30',to:l?.to||'21:00',home:!!l?.home});S.live.plans=P.filter(x=>!(ends(x)<Date.now()-24*H));saveLive();render()};
 $('plans').onchange=e=>{const p=S.live.plans.find(x=>x.id===e.target.closest('[data-p]')?.dataset.p),k=e.target.dataset.k;if(p&&k&&e.target.value){p[k]=e.target.value;saveLive();render()}};
-$('plans').onclick=e=>{const rm=e.target.dataset.rm,h=e.target.dataset.h;if(rm)act('Planned shift removed',()=>S.live.plans=S.live.plans.filter(p=>p.id!==rm));
-  else if(h){const p=S.live.plans.find(x=>x.id===e.target.closest('[data-p]').dataset.p);p.home=h==='1';saveLive();render()}};
+$('plans').onclick=e=>{const rm=e.target.dataset.rm,h=e.target.dataset.h,lv=e.target.dataset.lv;if(rm)act('Planned shift removed',()=>S.live.plans=S.live.plans.filter(p=>p.id!==rm));
+  else if(h){const p=S.live.plans.find(x=>x.id===e.target.closest('[data-p]').dataset.p);p.home=h==='1';saveLive();render()}
+  else if(lv){const p=S.live.plans.find(x=>x.id===e.target.closest('[data-p]').dataset.p);p.lv=+lv||null;saveLive();render()}};
 $('quests').onchange=e=>{const q=S.live.quests.find(x=>x.id===e.target.closest('[data-q]')?.dataset.q),k=e.target.dataset.k;if(!q||!k)return;
   if(k==='end')q.end=e.target.value?+new Date(e.target.value):null;
   else q[k]=k==='bonus'?num(e.target.value):Math.round(num(e.target.value));settle(q);saveLive();render()};

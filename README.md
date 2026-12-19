@@ -16,6 +16,7 @@ A phone-friendly page for food delivery riders. Type an offer's pay and minutes,
 - Shows possible earnings if you finish your quests, with the trips and time needed
 - Runs a queue of quests: when one is done, the next one starts
 - Plans your shifts and estimates trips and pay for them
+- Keeps separate trips per hour for busy, normal and quiet times, learned from your own orders
 - Supports waiting at home, where only time away from home counts towards hourly pay
 - Checks if your planned shifts leave time to finish each quest, and only counts the bonus if you can
 - Copies all orders as CSV
