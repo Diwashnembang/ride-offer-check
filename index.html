@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Take or skip</title>
+<meta name="claude:search" content="A phone tool for food delivery riders. Type an offer's pay and minutes and it says take or skip, with the reasons. It also times waits between orders and at each restaurant, and tracks shift earnings per hour and quests. Hi-vis yellow with big road-sign lettering. Also: delivery offer calculator, shift tracker, wait timer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16181a);--ink:light-dark(#15171a,#f3f4ee);--soft:light-dark(#f0f1ea,#24272a);--line:light-dark(#c9cbc0,#454a4e);--mute:light-dark(#555a5e,#b3b8ba);--vis:#f2ee1d;--on:#15171a;--go:#0a7a3d;--stop:#c3221c;--mid:#b34700}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big,button,output{font-family:"Barlow Semi Condensed","Arial Narrow",sans-serif}
+h1,h2,p{margin:0}h2{font-size:24px;line-height:1.1;font-weight:700}
+.in{max-width:1120px;margin:auto;padding-inline:max(16px,3vw)}
+button,input,select{font-size:17px;min-height:48px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px}
+button{font-weight:700;cursor:pointer;touch-action:manipulation}
+input,select{width:100%;font-family:inherit}
+:focus-visible{outline:3px solid #2a6df4;outline-offset:2px}
+.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mute{color:var(--mute);font-size:15px}
+label{display:block;font-weight:600;margin-bottom:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 auto}
+.chips button[aria-pressed=true]{background:var(--vis);color:var(--on);border-color:var(--on)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.now{background:var(--vis);color:var(--on);padding-block:14px 18px}
+.now .in{display:grid;gap:12px}
+.now h1{font-size:22px;font-weight:700}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.clock{font-size:clamp(52px,15vw,84px);line-height:.95;font-weight:800;font-variant-numeric:tabular-nums}
+.now button{background:transparent;color:var(--on);border-color:var(--on)}
+.now button.main{background:var(--on);color:#fff}
+.now input{background:#fff;color:var(--on);border-color:var(--on)}
+.now .say{font-weight:600}
+@media(min-width:760px){.now .in{grid-template-columns:1fr 1fr;align-items:end}.top{grid-column:1/-1}}
+</style>
+<section class="now"><div class="in">
+  <div class="top"><h1>Take or skip</h1><span id="saved" style="font-size:14px">Loading</span></div>
+  <div aria-live="off"><p id="state" style="font-weight:600">Not on a shift</p><div class="big clock" id="clock">0:00</div><p class="say" id="say">Start a shift to time your waits.</p></div>
+  <div style="display:grid;gap:8px">
+    <div id="placeBox" hidden><label for="livePlace">Restaurant</label><input id="livePlace" list="places" maxlength="60" autocomplete="off" placeholder="Name, so its wait is remembered"></div>
+    <div class="row" id="acts"></div>
+  </div>
+</div></section>
+
+<style>
+.two{display:grid;gap:24px;padding-block:20px 32px}
+.verdict{border-radius:12px;padding:16px;background:var(--soft);min-height:150px}
+.verdict #why{margin-top:8px}.verdict .big{font-size:clamp(60px,18vw,92px);line-height:.9;font-weight:800}
+.verdict.take{background:var(--go);color:#fff}.verdict.skip{background:var(--stop);color:#fff}.verdict.maybe{background:var(--mid);color:#fff}
+.verdict ul{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:4px}
+.verdict li{display:grid;grid-template-columns:1fr auto;gap:12px;border-top:1px solid color-mix(in srgb,currentColor 35%,transparent);padding-top:4px}
+.verdict li b{text-align:right}
+.offer{display:grid;gap:14px;align-content:start}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pair input{font:800 36px/1 "Barlow Semi Condensed",sans-serif;min-height:68px;text-align:center}
+#mode{flex-wrap:nowrap}#mode button{padding-inline:4px;font-size:16px}
+@media(max-width:759px){.two{gap:14px}.offer,.res{display:contents!important}.two h2{order:-5}.pair{order:-4}.verdict{order:-3;min-height:0}.res .row{order:-2}}
+@media(min-width:760px){.two{grid-template-columns:1fr 1fr}}
+</style>
+<main class="in two">
+  <section class="offer">
+    <h2>New offer</h2>
+    <div class="pair"><div><label for="pay">Pay, $</label><input id="pay" inputmode="decimal" autocomplete="off" placeholder="0"></div><div><label for="mins">Minutes</label><input id="mins" inputmode="numeric" autocomplete="off" placeholder="0"></div></div>
+    <div><label>Drop-off area</label><div class="row chips" id="drop"><button data-v="0">Busy</button><button data-v="5">Quiet +5</button><button data-v="10">Far +10</button></div></div>
+    <div><label for="place">Restaurant (optional)</label><input id="place" list="places" maxlength="60" autocomplete="off"><datalist id="places"></datalist><p class="mute" id="placeNote"></p></div>
+    <div class="row chips"><button id="slow">Slow restaurant +5</button></div>
+    <div><label>How busy is it?</label><div class="row chips" id="mode"><button data-v="auto">Auto</button><button data-v="7">Busy $7</button><button data-v="6">Normal $6</button><button data-v="5">Quiet $5</button></div><p class="mute" id="modeNote" style="margin-top:4px"></p></div>
+  </section>
+  <section class="res" style="display:grid;gap:12px;align-content:start">
+    <div class="verdict" id="verdict" aria-live="polite"><div class="big" id="word">Ready</div><p id="why">Type the pay and minutes from the offer.</p><ul id="checks"></ul></div>
+    <div class="row"><button class="main" id="took">I took it</button><button id="passed">I skipped it</button></div>
+    <p class="mute">For stacked orders, type the total pay and total minutes. Only use your phone when you're stopped.</p>
+  </section>
+</main>
+
+<style>
+.shift{background:var(--soft);padding-block:24px 28px}
+.figs{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-block:14px}
+.figs .big{font-size:40px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.bar{height:22px;border-radius:6px;background:var(--bg);display:flex;overflow:hidden}
+.bar i{display:block}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px}.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:6px}
+@media(min-width:700px){.figs{grid-template-columns:repeat(4,1fr)}}
+</style>
+<section class="shift"><div class="in">
+  <h2 id="shiftTitle">This shift</h2>
+  <div class="figs"><div><div class="big" id="fEarn">$0</div>earned</div><div><div class="big" id="fRate">$0</div><span id="goalTxt">per hour</span></div><div><div class="big" id="fGap">0 min</div>average wait for an order</div><div><div class="big" id="fRest">0 min</div>average wait at restaurants</div></div>
+  <div class="bar" id="bar" role="img" aria-label="How your time was spent"></div>
+  <div class="key" id="key"></div>
+</div></section>
+
+<style>
+.more{padding-block:28px;display:grid;gap:32px}
+.list{display:grid;margin-top:10px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding-block:10px;border-top:1px solid var(--line);align-items:center}
+.it b{font-size:18px}.it .row{flex-wrap:nowrap}.it input{width:92px;text-align:right}
+.q{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+#toast{position:fixed;inset:auto 16px 16px;margin:auto;max-width:480px;background:#15171a;color:#fff;border:1px solid #777;border-radius:10px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:5}
+#toast button{background:var(--vis);color:var(--on);border:0}
+@media(min-width:760px){.more{grid-template-columns:1fr 1fr}}
+</style>
+<div class="in more">
+  <section><h2>Orders</h2><p class="mute">Change the pay if a tip arrives.</p><div class="list" id="orders"></div></section>
+  <section><h2>Quest and goal</h2>
+    <div class="q"><div><label for="qTrips">Trips</label><input id="qTrips" inputmode="numeric" placeholder="20"></div><div><label for="qBonus">Bonus, $</label><input id="qBonus" inputmode="decimal" placeholder="40"></div><div><label for="qDone">Done</label><input id="qDone" inputmode="numeric" placeholder="0"></div></div>
+    <p class="mute" id="qNote" style="margin-top:6px"></p>
+    <div style="margin-top:12px;max-width:180px"><label for="goal">Goal per hour, $</label><input id="goal" inputmode="decimal"></div>
+  </section>
+  <section><h2>Restaurants by wait</h2><div class="list" id="rest"></div></section>
+  <section><h2>Past shifts</h2><div class="list" id="shifts"></div><div class="row" style="margin-top:12px"><button id="copy">Copy all orders as CSV</button></div></section>
+</div>
+<div id="toast" role="status" hidden><span id="toastTxt"></span><button id="undo">Undo</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),KEY='takeskip1',M=60000;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=v=>{const n=parseFloat(String(v).replace(',','.').replace(/[^\d.]/g,''));return isFinite(n)?n:0};
+const cash=n=>'$'+(Math.round(n*100)/100).toFixed(2).replace(/\.00$/,'');
+const mmss=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s/60)%60,p=x=>String(x).padStart(2,'0');return h?h+':'+p(m)+':'+p(s%60):m+':'+p(s%60)};
+const mn=ms=>Math.round(ms/M)+' min';
+const time=t=>new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+const day=t=>new Date(t).toLocaleDateString([], {weekday:'short',day:'numeric',month:'short'});
+const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const norm=s=>String(s||'').trim().toLowerCase();
+const copyOf=o=>JSON.parse(JSON.stringify(o));
+const freshDraft=()=>({pay:'',mins:'',drop:0,slow:null,place:''});
+
+// live = what is happening now plus settings; recs = finished orders, shifts and quest bonuses
+let S={live:{upd:0,shift:null,waitFrom:null,order:null,mode:'auto',goal:31,q:{trips:0,bonus:0,done:0}},recs:{},draft:freshDraft()};
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.live)S={...S,...o,draft:{...freshDraft(),...o.draft}}}catch(e){}
+
+let store=null,prev=null,toastT=0;const queue={},busy={};
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}};
+async function push(k,doc){queue[k]=copyOf(doc);if(!store||busy[k])return;busy[k]=1;
+  try{while(queue[k]){const d=queue[k];delete queue[k];try{await store.doc(k).set(d)}catch(e){if(!queue[k])queue[k]=d;throw e}}$('saved').textContent='Saved to your account'}
+  catch(e){$('saved').textContent='Saved on this phone only'}
+  busy[k]=0}
+function saveLive(){S.live.upd=Date.now();keep();push('live',S.live)}
+function saveRec(r){r.upd=Date.now();S.recs[r.id]=r;keep();push(r.id,r)}
+const all=k=>Object.values(S.recs).filter(r=>r.k===k&&!r.del);
+
+function act(msg,fn){prev=copyOf({live:S.live,recs:S.recs});fn();saveLive();render();toast(msg,true)}
+function toast(msg,undo){$('toastTxt').textContent=msg;$('undo').hidden=!undo;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,7000)}
+$('undo').onclick=()=>{if(!prev)return;
+  for(const r of Object.values(S.recs)){const p=prev.recs[r.id];if(!p)saveRec({...r,del:true});else if(p.upd!==r.upd)saveRec({...p})}
+  S.live=prev.live;prev=null;saveLive();$('toast').hidden=true;render()};
+
+const waited=()=>S.live.waitFrom&&!S.live.order?Date.now()-S.live.waitFrom:0;
+function waitsOf(name){const n=norm(name);return n?all('order').filter(o=>norm(o.place)===n&&o.arr&&o.pick).map(o=>o.pick-o.arr):[]}
+function price(){
+  if(S.live.mode!=='auto')return{r:+S.live.mode,t:'You set this yourself.'};
+  const d=new Date(),h=d.getHours()+d.getMinutes()/60,we=[0,5,6].includes(d.getDay()),din=h>=17.5&&h<21,lun=h>=11.5&&h<14;
+  let r=5,t='Quiet hours';if(din&&we){r=7;t='Busy dinner'}else if(din||lun){r=6;t=din?'Weeknight dinner':'Lunch'}
+  if(r>5&&waited()>=10*M){r--;t+=', lowered because you have waited 10+ min'}
+  return{r,t:t+': wants $'+r+' for every 10 minutes.'}}
+function questPer(){const q=S.live.q,left=q.trips-q.done;if(!(q.bonus>0)||left<=0)return 0;return left<=3?q.bonus/left:q.bonus/q.trips}
+function isSlow(){const w=waitsOf(S.draft.place);return S.draft.slow??(w.length>0&&avg(w)>=8*M)}
+function judge(){
+  const D=S.draft,pay=num(D.pay),m=num(D.mins);if(!pay||!m)return null;
+  const add=D.drop+(isSlow()?5:0),tot=m+add,q=questPer(),val=pay+q,p=price(),need=tot*p.r/10,x=val/need;
+  return{v:x>=.999?'take':x>=.9?'maybe':'skip',pay,m,add,tot,q,val,p,need}}
+
+function renderOffer(){
+  const D=S.draft,j=judge(),p=price(),w=waitsOf(D.place);
+  document.querySelectorAll('#drop button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===D.drop));
+  document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(S.live.mode)));
+  $('slow').setAttribute('aria-pressed',isSlow());
+  $('modeNote').textContent=p.t;
+  $('placeNote').textContent=w.length?'Your average wait here is '+mn(avg(w))+' over '+w.length+(w.length>1?' visits.':' visit.'):'';
+  $('verdict').className='verdict '+(j?j.v:'');
+  $('took').disabled=$('passed').disabled=!j;$('took').style.opacity=$('passed').style.opacity=j?1:.45;
+  $('took').textContent=S.live.order?'Add to current order':'I took it';
+  $('word').textContent=j?{take:'Take it',maybe:'Close',skip:'Skip it'}[j.v]:'Ready';
+  const gap=j?Math.abs(j.val-j.need):0;
+  $('why').textContent=!j?'Type the pay and minutes from the offer.':j.v==='take'?(gap<.01?'Exactly what you want.':cash(gap)+' more than you need.'):j.v==='maybe'?'Only '+cash(gap)+' short. Take it if nothing else is coming.':cash(gap)+' too low.';
+  $('checks').innerHTML=!j?'':[['You want at least',cash(j.need)],['Offer is worth',cash(j.val)+(j.q?' with quest':'')],['Total time',j.tot+' min'+(j.add?' ('+j.m+' + '+j.add+')':'')],['Rate on the job',cash(j.val/j.tot*60)+' an hour']].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('')}
+
+const btn=(i,t,m)=>`<button data-a="${i}"${m?' class="main"':''}>${t}</button>`;
+let ending=false;
+function renderNow(){
+  const L=S.live,o=L.order;let b='';
+  if(!L.shift)b=btn('start','Start shift',1);
+  else if(o)b=(!o.arr?btn('arr','At the restaurant',1):!o.pick?btn('pick','Got the food',1):btn('done','Delivered',1))+(!o.arr?btn('pick','Got the food'):'')+btn('cancel','Cancel order');
+  else if(ending){const last=lastEnd();b=btn('endnow','End now',1)+(last?btn('endlast','End at last delivery, '+time(last)):'')+btn('back','Keep going')}
+  else b=btn('reset','Restart wait')+btn('end','End shift');
+  $('acts').innerHTML=b;
+  $('placeBox').hidden=!o;if(o&&document.activeElement!==$('livePlace'))$('livePlace').value=o.place||''}
+const lastEnd=()=>Math.max(0,...all('order').filter(o=>o.shift===S.live.shift?.id).map(o=>o.end));
+
+function tick(){
+  const L=S.live,o=L.order,t=Date.now();let a='Not on a shift',c='0:00',s='Start a shift to time your waits.';
+  if(L.shift&&o){
+    if(o.arr&&!o.pick){const w=t-o.arr;a='Waiting at the restaurant';c=mmss(w);s=w>=10*M?'This place is slow. It will be remembered if you name it.':'Order total so far: '+mmss(t-o.start)}
+    else{a=o.pick?'Delivering, '+cash(o.pay):'Riding to the restaurant, '+cash(o.pay);c=mmss(t-o.start);s=(t-o.start>o.est*M?'Over the estimate of ':'Estimate ')+o.est+' min'+(o.arr&&o.pick?'. Restaurant wait was '+mmss(o.pick-o.arr):'')}
+  }else if(L.shift){
+    const w=waited(),g=all('order').filter(x=>x.shift===L.shift.id).sort((x,y)=>y.end-x.end)[0],two=g&&g.gap>=15*M,q=L.q,near=q.bonus>0&&q.trips>q.done&&q.trips-q.done<=3;
+    a='Waiting for an order';c=mmss(w);
+    s=w<10*M?'Normal. Stay put.':w<15*M?'10 minutes gone. Move to a busier spot.':near?'Long wait, but your quest is close. Try another spot.':two||w>=30*M?'Too many long waits. Time to go home.':'15 minutes gone. Move now, or think about finishing.'}
+  $('state').textContent=a;$('clock').textContent=c;$('say').textContent=s;
+  stats()}
+
+function sum(sh,end){const os=all('order').filter(o=>o.shift===sh.id),q=all('quest').filter(o=>o.shift===sh.id);
+  const earn=[...os,...q].reduce((x,o)=>x+o.pay,0),live=S.live.order&&S.live.shift?.id===sh.id?[{...S.live.order,end}]:[],l=[...os,...live];
+  const on=Math.max(1,end-sh.start),job=l.reduce((x,o)=>x+Math.max(0,o.end-o.start),0),rest=l.reduce((x,o)=>x+(o.arr?Math.max(0,(o.pick||o.end)-o.arr):0),0);
+  return{os,earn,on,job,rest,idle:Math.max(0,on-job),per:earn/(on/3600000)}}
+function stats(){
+  const past=all('shift').sort((a,b)=>b.start-a.start)[0],sh=S.live.shift||past,z=sh?sum(sh,sh.end||Date.now()):null;
+  $('shiftTitle').textContent=S.live.shift?'This shift, '+mmss(z.on)+' online':past?'Last shift, '+day(past.start):'This shift';
+  $('fEarn').textContent=z?cash(z.earn):'$0';$('fRate').textContent=z&&z.on>5*M?cash(Math.round(z.per)):'$0';
+  $('goalTxt').textContent='per hour, goal '+cash(S.live.goal);
+  $('fGap').textContent=z?mn(avg(z.os.map(o=>o.gap||0))):'0 min';
+  $('fRest').textContent=z?mn(avg(z.os.filter(o=>o.arr&&o.pick).map(o=>o.pick-o.arr))):'0 min';
+  const parts=z?[['Riding',z.job-z.rest,'#2a6df4'],['At restaurants',z.rest,'#e36a00'],['Waiting for orders',z.idle,'#8b9196']]:[];
+  $('bar').innerHTML=parts.map(([,v,c])=>`<i style="width:${v/z.on*100}%;background:${c}"></i>`).join('');
+  $('key').innerHTML=z?parts.map(([n,v,c])=>`<span style="--c:${c}">${n} ${mn(v)}</span>`).join(''):'Your riding and waiting time will show here.'}
+
+function render(){
+  renderNow();renderOffer();tick();
+  const os=all('order').sort((a,b)=>b.end-a.end);
+  if(!$('orders').contains(document.activeElement)||document.activeElement.tagName!=='INPUT')
+  $('orders').innerHTML=os.slice(0,40).map(o=>`<div class="it"><div><b>${esc(o.place||'Order')}</b><br><span class="mute">${day(o.end)} ${time(o.end)}, ${mn(o.end-o.start)}, ${Math.round(o.pay/Math.max(1,(o.end-o.start)/M)*100)}c a min${o.arr&&o.pick?', restaurant '+mn(o.pick-o.arr):''}</span></div><div class="row"><input aria-label="Pay" inputmode="decimal" data-pay="${esc(o.id)}" value="${esc(o.pay.toFixed(2))}"><button data-del="${esc(o.id)}" aria-label="Delete order">Delete</button></div></div>`).join('')||'<p>Delivered orders will be listed here.</p>';
+  const by={};os.forEach(o=>{if(o.place&&o.arr&&o.pick)(by[norm(o.place)]??={n:o.place,w:[]}).w.push(o.pick-o.arr)});
+  const R=Object.values(by).sort((a,b)=>avg(b.w)-avg(a.w));
+  $('rest').innerHTML=R.map(r=>`<div class="it"><div><b>${esc(r.n)}</b><br><span class="mute">${r.w.length} ${r.w.length>1?'visits':'visit'}${avg(r.w)>=8*M?', adds 5 min to offers':''}</span></div><b>${mn(avg(r.w))}</b></div>`).join('')||'<p>Name a restaurant and tap through an order to see how long it keeps you.</p>';
+  $('places').innerHTML=[...new Set(os.map(o=>o.place).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
+  $('shifts').innerHTML=all('shift').sort((a,b)=>b.start-a.start).slice(0,40).map(s=>{const z=sum(s,s.end);return`<div class="it"><div><b>${day(s.start)}</b><br><span class="mute">${(z.on/3600000).toFixed(1)} h, ${z.os.length} ${z.os.length===1?"order":"orders"}, ${mn(z.idle)} idle</span></div><div style="text-align:right"><b>${cash(z.earn)}</b><br>${cash(Math.round(z.per))} an hour</div></div>`}).join('')||'<p>Finished shifts will be listed here.</p>';
+  const q=S.live.q,f=(i,v)=>{if(document.activeElement!==$(i))$(i).value=v||''};f('qTrips',q.trips);f('qBonus',q.bonus);f('qDone',q.done);f('goal',S.live.goal);
+  $('qNote').textContent=!q.trips||!q.bonus?'Add a quest only if you expect to finish it.':q.done>=q.trips?'Quest finished. Enter the next one when you have it.':(q.trips-q.done)+' to go. Adds '+cash(questPer())+' to each offer.'}
+
+function startShift(){S.live.shift={id:id(),start:Date.now()};S.live.waitFrom=Date.now()}
+function endShift(at){const s=S.live.shift;saveRec({k:'shift',id:s.id,start:s.start,end:Math.max(at,s.start+1000)});S.live.shift=null;S.live.waitFrom=null;ending=false}
+$('acts').onclick=e=>{const a=e.target.dataset.a,L=S.live,t=Date.now();if(!a)return;
+  if(a==='start')act('Shift started',startShift);
+  if(a==='reset')act('Wait restarted',()=>L.waitFrom=t);
+  if(a==='arr')act('Restaurant timer started',()=>L.order.arr=t);
+  if(a==='pick')act('Food picked up',()=>L.order.pick=t);
+  if(a==='cancel')act('Order cancelled',()=>{L.order=null;L.waitFrom=t});
+  if(a==='done'){const o=L.order;act('Delivered in '+mn(t-o.start)+' for '+cash(o.pay),()=>{
+    saveRec({...o,k:'order',shift:L.shift.id,end:t});L.order=null;L.waitFrom=t;
+    const q=L.q;if(q.bonus>0&&q.done<q.trips){q.done=Math.min(q.trips,q.done+(o.n||1));if(q.done>=q.trips)saveRec({k:'quest',id:id(),shift:L.shift.id,pay:q.bonus,end:t})}})}
+  if(a==='end'){const l=lastEnd();if(waited()>15*M&&l){ending=true;renderNow()}else act('Shift ended',()=>endShift(t))}
+  if(a==='back'){ending=false;renderNow()}
+  if(a==='endnow')act('Shift ended',()=>endShift(t));
+  if(a==='endlast')act('Shift ended',()=>endShift(lastEnd()))};
+
+function showDraft(){for(const i of['pay','mins','place'])$(i).value=S.draft[i]}
+function clearDraft(){S.draft=freshDraft();showDraft()}
+$('took').onclick=()=>{const j=judge();if(!j)return;const L=S.live,D=S.draft,t=Date.now();
+  act(L.order?'Added to current order':'Order started',()=>{
+    if(L.order){L.order.pay+=j.pay;L.order.est+=j.m;L.order.n=(L.order.n||1)+1}
+    else{if(!L.shift)startShift();L.order={id:id(),pay:j.pay,est:j.m,place:D.place.trim(),start:t,gap:t-(L.waitFrom||t),verdict:j.v,n:1,arr:null,pick:null};L.waitFrom=null}
+    clearDraft()});ending=false;render();scrollTo({top:0})};
+$('passed').onclick=()=>{clearDraft();keep();renderOffer();toast('Skipped. Your wait timer is still running.',false)};
+for(const i of['pay','mins','place'])$(i).oninput=e=>{S.draft[i]=e.target.value;if(i==='place')S.draft.slow=null;keep();renderOffer()};
+$('drop').onclick=e=>{if(e.target.dataset.v){S.draft.drop=+e.target.dataset.v;keep();renderOffer()}};
+$('slow').onclick=()=>{S.draft.slow=!isSlow();keep();renderOffer()};
+$('mode').onclick=e=>{if(e.target.dataset.v){S.live.mode=e.target.dataset.v;saveLive();renderOffer()}};
+$('livePlace').onchange=e=>{if(S.live.order){S.live.order.place=e.target.value.trim();saveLive()}};
+for(const[i,k]of[['qTrips','trips'],['qBonus','bonus'],['qDone','done']])$(i).onchange=e=>{S.live.q[k]=num(e.target.value);saveLive();render()};
+$('goal').onchange=e=>{S.live.goal=num(e.target.value)||31;saveLive();render()};
+$('orders').onchange=e=>{const r=S.recs[e.target.dataset.pay];if(r){const v=num(e.target.value);e.target.blur();act('Pay updated',()=>saveRec({...r,pay:v}))}};
+$('orders').onclick=e=>{const r=S.recs[e.target.dataset.del];if(r)act('Order deleted',()=>saveRec({...r,del:true}))};
+$('copy').onclick=async()=>{const q=s=>'"'+String(s).replace(/"/g,'""').replace(/^([=+\-@])/,"'$1")+'"';
+  const rows=all('order').sort((a,b)=>a.end-b.end).map(o=>[q(day(o.end)+' '+new Date(o.end).getFullYear()),q(time(o.end)),q(o.place||''),o.pay.toFixed(2),o.est,((o.end-o.start)/M).toFixed(1),(o.gap/M).toFixed(1),o.arr&&o.pick?((o.pick-o.arr)/M).toFixed(1):''].join(','));
+  try{await navigator.clipboard.writeText(['Date,Delivered,Restaurant,Pay,Estimated min,Actual min,Wait for order min,Restaurant wait min',...rows].join('\n'));toast('Copied '+rows.length+' orders',false)}catch(e){toast('Copying was blocked by the browser',false)}};
+
+function merge(docs){const seen={};let ch=false;
+  for(const d of docs){const v=copyOf(d.data());seen[d.id]=v.upd||0;
+    if(d.id==='live'){if((v.upd||0)>S.live.upd){S.live={...S.live,...v};ch=true}}
+    else if(!S.recs[d.id]||(v.upd||0)>S.recs[d.id].upd){S.recs[d.id]=v;ch=true}}
+  if(ch){keep();render()}return seen}
+async function connect(){
+  const local=()=>$('saved').textContent=keep()?'Saved on this phone only':'Not saving here';
+  try{if(!window.claude?.use)return local();
+    const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return local();
+    const uid=await user.id();if(!uid)return local();
+    const col=db.collection('data/users/'+uid);let first=true;
+    col.onSnapshot(s=>{const seen=merge(s.docs);if(first&&!s.metadata?.fromCache){first=false;store=col;$('saved').textContent='Saved to your account';
+      if(S.live.upd>(seen.live||0))push('live',S.live);for(const r of Object.values(S.recs))if(r.upd>(seen[r.id]||0))push(r.id,r)}},local)
+  }catch(e){local()}}
+addEventListener('online',()=>{for(const k of Object.keys(queue))push(k,queue[k])});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+window.claude?.hot?.snapshot(()=>S);
+showDraft();render();setInterval(()=>{tick();if(S.live.mode==='auto'&&Date.now()%15000<1000)renderOffer()},1000);
+keep()||($('saved').textContent='Not saving here');connect();
+}
+</script>
+</body>
+</html>
