@@ -6,7 +6,8 @@ A phone-friendly page for food delivery riders. Type an offer's pay and minutes,
 
 - Works out whether an offer pays enough, counting the ride back, slow restaurants and any quest bonus
 - Times the wait between orders and the wait at each restaurant
-- Remembers slow restaurants and adds 5 minutes to their offers
+- Quick buttons for your most-used restaurants, each showing its average wait
+- Adds 5 minutes to offers from a restaurant that has been slow on two or more visits
 - Tracks earnings per hour, idle time and past shifts
 - Handles stacked orders, with a timer for each restaurant
 - Runs a queue of quests: when one is done, the next one starts
