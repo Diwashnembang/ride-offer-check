@@ -20,6 +20,7 @@ A phone-friendly page for food delivery riders. Type an offer's pay and minutes,
 - Supports waiting at home, where only time away from home counts towards hourly pay
 - Checks if your planned shifts leave time to finish each quest, and only counts the bonus if you can
 - Copies all orders as CSV
+- Removes one past shift or clears all history, with undo
 
 ## The rule
 

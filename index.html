@@ -79,7 +79,7 @@ body{padding-bottom:60px}.now{padding-block:8px}.now .in{display:block}.top{font
 .verdict{display:block;width:100%;text-align:start;border:0;padding:10px 14px;min-height:96px;flex:1 1 96px;max-height:260px;overflow:hidden;font:500 15px/1.3 Barlow,system-ui,sans-serif}.verdict span{display:block}.verdict .big{font-size:52px;line-height:1}.verdict #why{margin:0;font-size:16px;font-weight:600}
 .offer .chips button,.one,#strip{min-height:46px}.duo{gap:8px}.set{background:var(--vis);color:var(--on);border-color:var(--on)}.one{width:100%;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline:8px}
 #go{position:static;padding:0}#go button{min-height:54px;font-size:19px}#strip{padding:5px 10px;font-size:14px;border-radius:8px;border-width:2px}#stripT{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#strip .pb{height:7px;margin-top:4px}.foot .one{font-size:14px}
-nav a{min-height:56px}#toast{inset:auto 16px 66px}
+nav a{min-height:56px}body #toast{inset:auto 16px 67px;padding:2px 3px 2px 12px;min-height:46px;font-size:15px;line-height:1.15}body #toast button{min-height:40px;padding-block:4px}
 dialog{border:0;padding:14px 16px 18px;margin:0 auto;width:100%;max-width:600px;max-height:100dvh;overflow:auto;background:var(--bg);color:var(--ink);border-radius:0 0 16px 16px}dialog[open]{display:grid;gap:12px}dialog::backdrop{background:#000a}dialog .head{display:flex;justify-content:space-between;align-items:center}
 body[data-tab=ride]:not(.order){display:flex;flex-direction:column;min-height:100dvh}body[data-tab=ride]:not(.order) .two{flex:1;display:flex;flex-direction:column;width:100%}.offer{display:flex!important;flex-direction:column;flex:1}.offer[hidden]{display:none!important}
 body{padding-bottom:65px!important}.two{padding-block:7px!important;gap:7px!important}.offer{gap:7px!important}.offer .chips button,.one{min-height:44px!important;padding-block:2px}#strip,.foot .one{min-height:40px!important}#strip{padding-block:3px}#go button{min-height:48px;line-height:1.1}.pair input{min-height:50px}
@@ -107,6 +107,7 @@ body[data-tab=ride] .more{display:none}.two label{white-space:nowrap;overflow:hi
 <dialog id="shMaths"><div class="head"><h2>The maths</h2><button data-x>Done</button></div><ul id="checks"></ul></dialog>
 <dialog id="shShift"><div class="head"><h2>Your shift</h2><button data-x>Close</button></div><div class="stack1" id="menu"></div></dialog>
 <dialog id="shPoss"><div class="head"><h2>Possible earnings</h2><button data-x>Close</button></div><div class="poss"></div></dialog>
+<dialog id="shWipe"><div class="head"><h2>Clear all history?</h2></div><p id="wipeT"></p><div class="row even"><button data-x>Keep it</button><button id="wipeGo" class="main">Clear it</button></div></dialog>
 <dialog id="shOpts"><div class="head"><h2>Price options</h2><button data-x>Done</button></div>
   <div><label>How busy is it?</label><div class="row chips" id="mode"><button data-v="auto">Auto</button><button data-v="7">Busy</button><button data-v="6">Normal</button><button data-v="5">Quiet</button></div><p class="mute" id="modeNote" style="margin-top:4px"></p></div>
   <div class="row chips"><button id="slow">Slow restaurant +5</button></div>
@@ -139,7 +140,7 @@ body[data-tab=ride] .more{display:none}.two label{white-space:nowrap;overflow:hi
 @media(min-width:760px){.more{grid-template-columns:1fr 1fr}}
 </style>
 <div class="in more">
-  <section data-in="history"><h2>Past shifts</h2><div class="list" id="shifts"></div><div class="row" style="margin-top:12px"><button id="copy">Copy all orders as CSV</button></div></section>
+  <section data-in="history"><h2>Past shifts</h2><div class="list" id="shifts"></div><div class="row" style="margin-top:12px"><button id="copy">Copy all orders as CSV</button><button id="wipe">Clear all history</button></div></section>
   <section data-in="history"><h2>Orders</h2><p class="mute">Change the pay if a tip arrives.</p><div class="list" id="orders"></div></section>
   <section data-in="plan"><h2>Planned shifts</h2>
     <p class="mute">Used to work out if you can finish your quests.</p>
@@ -457,7 +458,8 @@ function render(){
   $('orders').innerHTML=os.slice(0,40).map(o=>{const w=restOf(o);return`<div class="it"><div><b>${esc(namesOf(o)||'Order')}</b><br><span class="mute">${day(o.end)} ${time(o.end)}, ${o.n>1?o.n+' orders, ':''}${mn(o.end-o.start)}, ${Math.round(o.pay/Math.max(1,(o.end-o.start)/M)*100)}c a min${w==null?'':', restaurant '+mn(w)}</span></div><div class="row"><input aria-label="Pay" inputmode="decimal" data-pay="${esc(o.id)}" value="${esc(o.pay.toFixed(2))}"><button data-del="${esc(o.id)}" aria-label="Delete order">Delete</button></div></div>`}).join('')||'<p>Delivered orders will be listed here.</p>';
   const A=known();
   $('rest').innerHTML=A.map(x=>({...x,h:S.live.hidden.includes(x.k)})).sort((a,b)=>a.h-b.h||avg(b.w)-avg(a.w)).map(x=>`<div class="it"><div><b>${esc(x.n)}</b><br><span class="mute">${x.w.length?mn(avg(x.w))+' average wait, '+x.w.length+(x.w.length>1?' visits':' visit'):'No wait timed yet'}${slowPlace(x.w)?', adds 5 min to offers':''}${x.h?', hidden':''}</span></div><button data-hide="${esc(x.k)}">${x.h?'Show':'Hide'}</button></div>`).join('')||'<p>Restaurants you add will be listed here with their average wait.</p>';
-  $('shifts').innerHTML=all('shift').sort((a,b)=>b.start-a.start).slice(0,40).map(s=>{const z=sum(s,s.end);return`<div class="it"><div><b>${day(s.start)}</b><br><span class="mute">${(z.on/3600000).toFixed(1)} h, ${z.cnt} ${z.cnt===1?"order":"orders"}, ${mn(z.idle)} idle${z.home?', '+mn(z.home)+' at home':''}</span></div><div style="text-align:right"><b>${cash(z.earn)}</b><br>${cash(Math.round(z.per))} an hour</div></div>`}).join('')||'<p>Finished shifts will be listed here.</p>';
+  $('wipe').hidden=!past().length;
+  $('shifts').innerHTML=all('shift').sort((a,b)=>b.start-a.start).slice(0,40).map(s=>{const z=sum(s,s.end);return`<div class="it"><div><b>${day(s.start)}</b><br><span class="mute">${(z.on/3600000).toFixed(1)} h, ${z.cnt} ${z.cnt===1?"order":"orders"}, ${mn(z.idle)} idle${z.home?', '+mn(z.home)+' at home':''}</span></div><div class="row" style="align-items:center"><div style="text-align:right"><b>${cash(z.earn)}</b><br>${cash(Math.round(z.per))} an hour</div><button data-rms="${esc(s.id)}" aria-label="Remove shift on ${day(s.start)}">Remove</button></div></div>`}).join('')||'<p>Finished shifts will be listed here.</p>';
   if(document.activeElement!==$('goal'))$('goal').value=S.live.goal;renderQuests();renderPlans();renderPoss()}
 
 function startShift(){S.live.shift={id:id(),start:Date.now(),home:0};S.live.waitFrom=Date.now();S.live.at='out';S.live.homeSince=null}
@@ -524,6 +526,11 @@ $('qClear').onclick=()=>act('Finished quests cleared',()=>S.live.quests=S.live.q
 $('goal').onchange=e=>{S.live.goal=num(e.target.value)||31;saveLive();render()};
 $('orders').onchange=e=>{const r=S.recs[e.target.dataset.pay];if(r){const v=num(e.target.value);e.target.blur();act('Pay updated',()=>saveRec({...r,pay:v}))}};
 $('orders').onclick=e=>{const r=S.recs[e.target.dataset.del];if(r)act('Order deleted',()=>saveRec({...r,del:true}))};
+// a shift goes with its orders and quest bonuses, so averages no longer count them
+const past=()=>Object.values(S.recs).filter(r=>!r.del&&(r.k==='shift'||r.shift!==S.live.shift?.id));
+$('shifts').onclick=e=>{const i=e.target.dataset.rms;if(i)act('Shift and its orders removed',()=>past().filter(r=>r.id===i||r.shift===i).forEach(r=>saveRec({...r,del:true})))};
+$('wipe').onclick=()=>{const p=past(),n=k=>p.filter(r=>r.k===k).length;$('wipeT').textContent='This removes '+n('shift')+' past shifts and '+n('order')+' orders, along with the averages and restaurant waits learned from them. Your quests, planned shifts, restaurant names and any shift you are on now stay.';sheet('shWipe',1)};
+$('wipeGo').onclick=()=>{sheet('shWipe',0);act('History cleared',()=>past().forEach(r=>saveRec({...r,del:true})))};
 $('rest').onclick=e=>{const k=e.target.dataset.hide;if(!k)return;const h=S.live.hidden.includes(k);act(h?'Restaurant button shown':'Restaurant button hidden',()=>S.live.hidden=h?S.live.hidden.filter(x=>x!==k):[...S.live.hidden,k])};
 $('copy').onclick=async()=>{const q=s=>'"'+String(s).replace(/"/g,'""').replace(/^([=+\-@])/,"'$1")+'"';
   const rows=all('order').sort((a,b)=>a.end-b.end).map(o=>[q(day(o.end)+' '+new Date(o.end).getFullYear()),q(time(o.end)),q(namesOf(o)),o.n||1,o.pay.toFixed(2),o.est,((o.end-o.start)/M).toFixed(1),(o.gap/M).toFixed(1),restOf(o)==null?'':(restOf(o)/M).toFixed(1)].join(','));
