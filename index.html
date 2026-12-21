@@ -74,34 +74,37 @@ label{display:block;font-weight:600;margin-bottom:4px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 body{padding-bottom:60px}.now{padding-block:8px}.now .in{display:block}.top{font-weight:600;font-size:15px}.top #saved,.top #glance{font-size:14px;font-weight:500}
 .mid{display:flex;align-items:center;gap:10px;min-height:46px}.clock{font-size:38px;flex:none}.mid p{flex:1;font-size:14px;line-height:1.2;font-weight:500}.side{display:flex;gap:6px;margin-left:auto;flex:none}.side button{font-size:16px;min-height:44px;padding:4px 12px}
-#orderBox{display:grid;gap:8px;margin-top:8px}body.order .clock{font-size:60px}.field{text-align:start;line-height:1.2;width:100%}.field small{display:block;font:500 14px/1.2 Barlow,system-ui,sans-serif}.field b{font-size:18px}
+#orderBox{display:grid;gap:8px;margin-top:8px}body.order .clock{font-size:44px}.field{text-align:start;line-height:1.2;width:100%}.field small{display:block;font:500 14px/1.2 Barlow,system-ui,sans-serif}.field b{font-size:18px}
 .two{padding-block:10px;gap:10px;max-width:600px}.offer{gap:10px}label{margin-bottom:2px;font-size:15px}.pair input{min-height:54px;font-size:32px;padding-block:2px}
-.verdict{display:block;width:100%;text-align:start;border:0;padding:10px 14px;min-height:96px;flex:1 1 96px;max-height:300px;overflow:hidden;font:500 15px/1.3 Barlow,system-ui,sans-serif}.verdict span{display:block}.verdict .big{font-size:52px;line-height:1}.verdict #why{margin:0;font-size:16px;font-weight:600}
+.verdict{display:block;width:100%;text-align:start;border:0;padding:10px 14px;min-height:96px;flex:1 1 96px;max-height:none;overflow:hidden;font:500 15px/1.3 Barlow,system-ui,sans-serif}.verdict span{display:block}.verdict .big{font-size:52px;line-height:1}.verdict #why{margin:0;font-size:16px;font-weight:600}
 .offer .chips button,.one,#strip{min-height:46px}.duo{gap:8px}.set{background:var(--vis);color:var(--on);border-color:var(--on)}.one{width:100%;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline:8px}
-#go{position:static;padding:0}#go button{min-height:54px;font-size:19px}#strip{padding:5px 10px;font-size:14px;border-radius:8px;border-width:2px}#stripT{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#strip .pb{height:7px;margin-top:4px}.foot .one{font-size:14px}
+#accept{min-height:64px;font-size:23px;width:100%}#took{min-height:56px;font-size:20px;width:100%}#shNew .pair input{min-height:60px;font-size:34px}#go{position:static;padding:0}#go button{min-height:54px;font-size:19px}#strip{padding:5px 10px;font-size:14px;border-radius:8px;border-width:2px}#stripT{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#strip .pb{height:7px;margin-top:4px}.foot .one{font-size:14px}
 nav a{min-height:56px}body #toast{inset:auto 16px 67px;padding:2px 3px 2px 12px;min-height:46px;font-size:15px;line-height:1.15}body #toast button{min-height:40px;padding-block:4px}
 dialog{border:0;padding:14px 16px 18px;margin:0 auto;width:100%;max-width:600px;max-height:100dvh;overflow:auto;background:var(--bg);color:var(--ink);border-radius:0 0 16px 16px}dialog[open]{display:grid;gap:12px}dialog::backdrop{background:#000a}dialog .head{display:flex;justify-content:space-between;align-items:center}
-body[data-tab=ride]:not(.order){display:flex;flex-direction:column;min-height:100dvh}body[data-tab=ride]:not(.order) .two{flex:1;display:flex;flex-direction:column;width:100%}.offer{display:flex!important;flex-direction:column;flex:1}.offer[hidden]{display:none!important}
+body[data-tab=ride]{display:flex;flex-direction:column;min-height:100dvh}body[data-tab=ride] .two{flex:1;display:flex;flex-direction:column;width:100%}.offer{display:flex!important;flex-direction:column;flex:1}.offer[hidden]{display:none!important}
 body{padding-bottom:65px!important}.two{padding-block:7px!important;gap:7px!important}.offer{gap:7px!important}.offer .chips button,.one{min-height:44px!important;padding-block:2px}#strip,.foot .one{min-height:40px!important}#strip{padding-block:3px}#go button{min-height:48px;line-height:1.1}.pair input{min-height:50px}
 @media(max-height:660px){.verdict{padding-block:6px}.verdict .big{font-size:38px}.verdict #line{font-size:14px}}
 body[data-tab=ride] .more{display:none}.two label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mid p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.top span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#glance,#saved{flex:none}#strip{display:grid;align-content:center}
 #glance{position:relative;min-height:0!important;padding:0!important;border:0;text-decoration:underline;text-underline-offset:3px}#glance::after{content:"";position:absolute;inset:-12px -12px -8px}
 .poss{display:grid;gap:12px}.pc{background:var(--soft);border-radius:10px;padding:12px 14px}.pc .big{font-size:40px;line-height:1.05;font-weight:800}.pc div:not(.big){display:flex;justify-content:space-between;gap:12px;padding-block:5px;border-top:1px solid var(--line)}.pc p{margin-bottom:6px}
-#cheat:empty{display:none}#cheat{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-block:4px}#cheat:empty{display:none!important}#cheat>span{background:var(--bg);border-radius:8px;text-align:center;padding:4px 2px;font-size:14px}#cheat b{display:block;font:800 30px/1.05 "Barlow Semi Condensed","Arial Narrow",sans-serif}#cheat>span.add{background:transparent;border:1px dashed var(--line)}#cheat .add b{font-size:20px}#cheat>span.add{padding:2px}#cheat>span.cap{grid-column:1/-1;background:none;text-align:start;padding:4px 0 0;font-weight:600}#slowLine:empty{display:none}#slowLine{font-weight:700;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#slowLine:empty{display:none!important}#cheat .per{display:none;font-style:normal}#cheat .col{font-style:normal}@media(max-height:660px){#cheat>span.add{display:none}#cheat .per{display:inline}#cheat .col{display:none}#cheat>span.cap{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.verdict{padding-block:4px!important}#cheat b{font-size:22px}#cheat{gap:4px;margin-block:2px}#cheat>span{padding-block:1px;font-size:13px}#cheat .add b{font-size:16px}#cheat>span.cap{padding-top:0}.verdict #why{font-size:15px}#slowLine{-webkit-line-clamp:1}#slowLine:not(:empty)+#line{display:none}}
+#cheat:empty{display:none}#cheat{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-block:4px}#cheat:empty{display:none!important}#cheat>span{background:var(--bg);border-radius:8px;text-align:center;padding:4px 2px;font-size:14px}#cheat b{display:block;font:800 30px/1.05 "Barlow Semi Condensed","Arial Narrow",sans-serif}#cheat>span.add{background:var(--bg);border:2px dashed var(--line)}#cheat .add b{font-size:22px}#cheat>span.add{padding:2px}#cheat>span.cap{grid-column:1/-1;background:none;text-align:start;padding:4px 0 0;font-weight:600}#slowLine:empty{display:none}#slowLine{font-weight:700;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#slowLine:empty{display:none!important}#cheat .per{display:none;font-style:normal}#cheat .col{font-style:normal}@media(max-height:660px){body.order #cheat>span.add{display:none}body.order #cheat .per{display:inline}body.order #cheat .col{display:none}}@media(max-height:560px){#cheat>span.add{display:none}#cheat .per{display:inline}#cheat .col{display:none}}@media(max-height:660px){#cheat>span.cap{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.verdict{padding-block:4px!important}#cheat b{font-size:22px}#cheat{gap:4px;margin-block:2px}#cheat>span{padding-block:1px;font-size:13px}#cheat .add b{font-size:16px}#cheat>span.cap{padding-top:0}.verdict #why{font-size:15px}#slowLine{-webkit-line-clamp:1}#slowLine:not(:empty)+#line{display:none}}
 .stack1{display:grid;gap:8px}#checks{margin:0;padding:0;list-style:none}#checks li{display:flex;justify-content:space-between;gap:12px;padding-block:8px;border-top:1px solid var(--line)}
 </style>
 <main class="in two" data-in="ride">
-  <button id="peek" hidden>Got another offer?</button>
+  <button id="peek" hidden>Got another order?</button>
   <div id="offerBox" class="offer">
-    <div class="pair"><div><label for="pay" id="payL">Pay, $</label><input id="pay" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0"></div><div><label for="mins" id="minsL">Minutes</label><input id="mins" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="0"></div></div>
     <button class="verdict" id="verdict"><span aria-live="polite"><span class="big" id="word" hidden></span><span id="why"></span><span id="cheat"></span><span id="slowLine"></span><span id="line"></span></span></button>
-    <div><label id="dropL">Ride back to restaurants</label><div class="row chips even" id="drop"><button data-v="0">0-2 min</button><button data-v="5">3-7 min</button><button data-v="10">8-12 min</button><button data-v="15">13+ min</button></div></div>
-    <div class="pair duo"><div><label>Orders</label><div class="row chips even" id="cnt"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div></div><div><label id="pickL">Restaurant</label><button id="placeBtn" class="one"></button></div></div>
-    <div class="row even" id="go"><button id="passed">I skipped it</button><button id="took">I took it</button></div>
+    <button id="accept" class="main">I accepted an order</button>
   </div>
   <div class="pair duo foot"><a id="strip" href="#goals"><span id="stripT"></span><span class="pb"><i id="stripB"></i></span></a><button id="optL" class="one"></button></div>
 </main>
 
+<dialog id="shNew"><div class="head"><h2 id="newT">New order</h2><button data-x>Cancel</button></div>
+    <div class="pair"><div><label for="pay" id="payL">Pay, $</label><input id="pay" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0"></div><div><label for="mins" id="minsL">Minutes</label><input id="mins" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="0"></div></div>
+<p class="mute" id="newNote"></p>
+    <div class="pair duo"><div><label>Orders</label><div class="row chips even" id="cnt"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div></div><div><label id="pickL">Restaurant</label><button id="placeBtn" class="one"></button></div></div>
+    <div hidden><label id="dropL">Ride back to restaurants</label><div class="row chips even" id="drop"><button data-v="0">0-2 min</button><button data-v="5">3-7 min</button><button data-v="10">8-12 min</button><button data-v="15">13+ min</button></div></div>
+<button id="took" class="main">Save order</button></dialog>
 <dialog id="shPlace"><div class="head"><h2 id="shPlaceT">Restaurant</h2><button data-x>Done</button></div><div class="sel" id="offerSel"></div><div id="offerFind"><input id="offerNew" type="search" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Search or add a restaurant" placeholder="Search or add a restaurant"><div class="picks" id="offerPick"></div></div><p class="mute" id="placeNote"></p></dialog>
 <dialog id="shLive"><div class="head"><h2>Restaurant</h2><button data-x>Done</button></div><div class="sel" id="liveSel"></div><div id="liveFind"><input id="liveNew" type="search" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Search or add a restaurant" placeholder="Search or add a restaurant"><div class="picks" id="livePick"></div></div></dialog>
 <dialog id="shMaths"><div class="head"><h2>The maths</h2><button data-x>Done</button></div><ul id="checks"></ul></dialog>
@@ -338,20 +341,19 @@ function renderOffer(){
   picks('offer',D.places,D.n);$('pickL').textContent=many?'Restaurants':'Restaurant';$('shPlaceT').textContent=many?D.places.length+' of '+D.n+' restaurants':'Restaurant';
   $('placeBtn').textContent=many&&D.places.length?D.places.length+' of '+D.n+' added':D.places[0]||'Choose';$('placeBtn').classList.toggle('set',D.places.length>0);
   $('placeNote').textContent=isSlow()&&D.slow==null?'Slow here, so '+slowMin()+' minutes were added.':many&&D.places.length===1?'Same place for the next order? Tap it again.':'';
-  $('verdict').className='verdict '+(j?j.v:'');
-  $('offerBox').hidden=on&&!peek;$('peek').hidden=!$('offerBox').hidden;document.body.classList.toggle('order',on&&!peek);$('orderBox').hidden=!on||peek;
-  $('took').classList.toggle('main',j?.v!=='skip');$('passed').classList.toggle('main',j?.v==='skip');
-  const slow=j||on?[]:known().filter(x=>slowPlace(x.w));
+  $('verdict').className='verdict';const vj=null;$('newT').textContent=on?'Add another order':'New order';$('newNote').textContent=hint;
+  $('offerBox').hidden=false;$('peek').hidden=true;$('accept').textContent=on?'Got another order':'I accepted an order';document.body.classList.toggle('order',on&&!peek);$('orderBox').hidden=!on||peek;
+  const slow=known().filter(x=>slowPlace(x.w));
   $('slowLine').textContent=slow.length?'Slow, add '+cash(Math.ceil(p.r/2-.01))+': '+slow.slice(0,5).map(x=>x.n).join(', ')+(slow.length>5?' and '+(slow.length-5)+' more':'')+'.':'';
-  $('line').textContent=j?j.tot+' min total. Want '+cash(j.need)+', worth '+cash(j.val)+(j.q?' with quest':'')+'. Tap for maths.':on?'':'';
+  $('line').textContent=vj?j.tot+' min total. Want '+cash(j.need)+', worth '+cash(j.val)+(j.q?' with quest':'')+'. Tap for maths.':on?'':'';
   $('optL').textContent='Price: '+cash(p.r)+' per 10 min';
-  $('took').disabled=$('passed').disabled=!j;$('took').style.opacity=$('passed').style.opacity=j?1:.45;
-  $('took').textContent=S.live.order?'Add to order':'I took it';
-  $('word').hidden=!j;$('word').textContent=j?{take:'Take it',maybe:'Close',skip:'Skip it'}[j.v]:'';
-  $('cheat').innerHTML=j||on?'':[5,10,15,20].map(m=>`<span>${m} min<b>${least(m)?cash(least(m)):'Any'}</b></span>`).join('')+'<span class="cap">Extra wait or ride back? Add<i class="per"> '+cash(5*p.r/10)+' per 5 min</i><i class="col">:</i></span>'+[5,10,15,20].map(m=>`<span class="add">+${m} min<b>+${cash(m*p.r/10)}</b></span>`).join('');
+  $('took').disabled=!j;$('took').style.opacity=j?1:.45;
+  $('took').textContent=S.live.order?'Add to this order':'Save order';
+  $('word').hidden=true;$('word').textContent=j?{take:'Take it',maybe:'Close',skip:'Skip it'}[j.v]:'';
+  $('cheat').innerHTML=[5,10,15,20].map(m=>`<span>${m} min<b>${least(m)?cash(least(m)):'Any'}</b></span>`).join('')+'<span class="cap">Extra wait or ride back? Add<i class="per"> '+cash(5*p.r/10)+' per 5 min</i><i class="col">:</i></span>'+[5,10,15,20].map(m=>`<span class="add">+${m} min<b>+${cash(m*p.r/10)}</b></span>`).join('');
   const gap=j?Math.abs(j.val-j.need):0;
   const qc=openQ()[0],qt=qc&&chance(qc).t,qp=questPer(1);
-  $('why').textContent=!j?(on?hint:qp?'Quest adds '+cash(qp)+' an order'+(qt==='tight'?' (half, tight)':qt==='unknown'?' (no shift planned)':'')+'. Take it if it pays:':qc?'No quest bonus, you can\'t finish it in your planned shifts. Take it if it pays:':'Take it if it pays at least:'):j.v==='take'?(gap<.01?'Exactly what you want.':cash(gap)+' more than you need.'):j.v==='maybe'?'Only '+cash(gap)+' short. Take it if nothing else is coming.':cash(gap)+' too low.';
+  $('why').textContent=!vj?(on?'Another order on the way? Take it if it adds at least:':qp?'Quest adds '+cash(qp)+' an order'+(qt==='tight'?' (half, tight)':qt==='unknown'?' (no shift planned)':'')+'. Take it if it pays:':qc?'No quest bonus, you can\'t finish it in your planned shifts. Take it if it pays:':'Take it if it pays at least:'):j.v==='take'?(gap<.01?'Exactly what you want.':cash(gap)+' more than you need.'):j.v==='maybe'?'Only '+cash(gap)+' short. Take it if nothing else is coming.':cash(gap)+' too low.';
   $('checks').innerHTML=!j?'':[['You want at least',cash(j.need)],...(j.q?[['Offer pays',cash(j.pay)],['Quest adds',cash(j.q)]]:[]),['Offer is worth',cash(j.val)],['Offer minutes',j.m+' min'],...(j.back?[[fromHome()?'Ride home':'Ride back','+ '+j.back+' min']]:[]),...(j.add>j.back?[['Slow restaurant','+ '+(j.add-j.back)+' min']]:[]),['Total time',j.tot+' min'],['Rate on the job',cash(j.val/j.tot*60)+' an hour']].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('')}
 
 const btn=(i,t,m)=>`<button data-a="${i}"${m?' class="main"':''}>${t}</button>`;
@@ -469,7 +471,8 @@ function endShift(at){bank(at);const s=S.live.shift,lv=planNow()?.lv||null;S.liv
   saveRec({k:'shift',id:s.id,start:s.start,lv,home:s.home||0,end:Math.max(at,s.start+1000)});S.live.shift=null;S.live.waitFrom=null;ending=false}
 const sheet=(i,o)=>{const d=$(i);o?d.open||d.showModal():d.close()};
 document.querySelectorAll('dialog').forEach(d=>d.onclick=e=>{if(e.target===d||'x'in e.target.dataset)d.close()});
-$('glance').onclick=()=>{renderPoss();sheet('shPoss',1)};$('liveBtn').onclick=()=>sheet('shLive',1);$('placeBtn').onclick=()=>sheet('shPlace',1);$('optL').onclick=()=>sheet('shOpts',1);$('verdict').onclick=()=>judge()?sheet('shMaths',1):$('pay').focus();
+$('glance').onclick=()=>{renderPoss();sheet('shPoss',1)};$('liveBtn').onclick=()=>sheet('shLive',1);$('placeBtn').onclick=()=>sheet('shPlace',1);$('optL').onclick=()=>sheet('shOpts',1);$('verdict').onclick=()=>{};const openNew=()=>{sheet('shNew',1);$('pay').focus()};$('accept').onclick=openNew;
+$('shNew').addEventListener('close',()=>{clearDraft();keep();renderOffer()});
 $('shShift').addEventListener('close',()=>{if(ending){ending=false;renderNow()}});
 $('acts').onclick=$('side').onclick=$('menu').onclick=e=>{const a=e.target.dataset.a,L=S.live,t=Date.now();if(!a)return;
   if(a==='menu')return sheet('shShift',1);
@@ -500,10 +503,10 @@ $('took').onclick=()=>{const j=judge();if(!j)return;const L=S.live,D=S.draft,t=D
     const stops=[];for(let i=0;i<D.n;i++){const p=D.places[i]||'',same=p&&stops.find(x=>norm(x.place)===norm(p));same?same.c++:stops.push(newStop(p))}
     if(L.order){const o=L.order;o.pay+=j.pay;o.est+=j.m;o.n+=D.n;o.stops.push(...stops)}
     else{if(!L.shift)startShift();bank(t);if(L.at==='home')L.at='going';L.order={id:id(),pay:j.pay,est:j.m,stops,n:D.n,dropped:0,start:t,gap:t-(L.waitFrom||t),verdict:j.v};L.waitFrom=null}
-    clearDraft()});peek=false;ending=false;render();scrollTo({top:0})};
-$('peek').onclick=()=>{peek=true;render();$('pay').focus()};
+    clearDraft()});peek=false;ending=false;sheet('shNew',0);render();scrollTo({top:0})};
+$('peek').onclick=openNew;
 for(const i of['pay','mins']){$(i).onfocus=e=>e.target.select();$(i).onkeydown=e=>{if(e.key==='Enter')i==='pay'?$('mins').focus():e.target.blur()}}
-$('passed').onclick=()=>{peek=false;clearDraft();keep();render();toast('Skipped. Your wait timer is still running.',false)};
+
 for(const i of['pay','mins'])$(i).oninput=e=>{S.draft[i]=e.target.value;keep();renderOffer()};
 $('drop').onclick=e=>{if(e.target.dataset.v){S.draft.drop=+e.target.dataset.v;keep();renderOffer()}};
 $('cnt').onclick=e=>{if(e.target.dataset.v){S.draft.n=+e.target.dataset.v;S.draft.places=S.draft.places.slice(0,S.draft.n);ed.offer=null;keep();renderOffer()}};

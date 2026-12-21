@@ -1,10 +1,11 @@
 # Take or skip
 
-A phone-friendly page for food delivery riders. Type an offer's pay and minutes, and it tells you to take it or skip it.
+A phone-friendly page for food delivery riders. It shows the least an offer should pay before one arrives, then logs each order with one tap and a quick pay and minutes entry.
 
 ## What it does
 
-- Works out whether an offer pays enough, counting the ride back, slow restaurants and any quest bonus
+- Keeps your minimum pay on screen, before and during an order, so you can judge stacked orders too
+- One big "I accepted an order" button, then type the pay and minutes
 - Times the wait between orders and the wait at each restaurant
 - Shows the least to accept for 5, 10, 15 and 20 minute offers before one arrives, plus how much to add for extra waiting or ride back, since offers only stay up for seconds
 - Lists your slow restaurants next to the minimum pay, with how much extra to ask for
