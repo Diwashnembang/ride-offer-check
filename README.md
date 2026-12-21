@@ -9,7 +9,7 @@ A phone-friendly page for food delivery riders. It shows the least an offer shou
 - Times the wait between orders and the wait at each restaurant
 - Shows the least to accept for 5, 10, 15 and 20 minute offers before one arrives, plus how much to add for extra waiting or ride back, since offers only stay up for seconds
 - Lists your slow restaurants next to the minimum pay, with how much extra to ask for
-- Fits the whole offer check on one phone screen, with no scrolling
+- Fits the whole offer check on one phone screen, with no scrolling, and in split screen next to the delivery app
 - Search or add restaurants, one for each order, with the most-used shown first and their average wait
 - Adds 5 minutes to offers from a restaurant that has been slow on two or more visits
 - Tracks earnings per hour, idle time and past shifts
